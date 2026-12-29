@@ -25,7 +25,7 @@ Work through every item. Cite `file:line` for each finding.
 - Nothing "improved" beyond the spec. A deviation is a finding even when it looks better, unless the PR flags it under "Spec questions or deviations".
 
 **Tests that test**
-- For each acceptance criterion, name the test that proves it. A criterion with no test is a blocker.
+- For each acceptance criterion, name the test that proves it. A criterion with no test is a blocker. The exception is a criterion that explicitly needs a physical iPhone or Watch: when the PR lists it under "Device checks still needed", record it under "Not verifiable here" and do not block on it.
 - Mutation check: for each key constant and operator, would some test fail if it changed? If not, say which mutation survives.
 - Reject tests that restate the implementation, fixtures reverse-engineered from the output, assertions weakened from existing tests, and deleted or skipped tests without a stated reason.
 - Deterministic fixtures only. No system random generator, no wall-clock dependence, no real health values.
@@ -87,7 +87,7 @@ Omit empty sections except "Checked and held". Keep it short enough to act on.
 
 ## 6. Labels
 
-Set labels with `gh pr edit` after posting the review.
+Set labels with `gh pr edit` after posting the review. A separate job with no model in it then publishes the `Claude verdict` commit status. It is green only when the first line of your review on this commit is exactly `**Verdict: PASS**`, `core-checks` is green, and neither `needs-codex` nor `needs-rob` is present. The engineer may merge its own pull request once that status and `core-checks` are green, so a PASS is a merge decision. Give it only when you would merge.
 
 - **PASS** (no blockers, `core-checks` is `success` or legitimately skipped, no protected paths): add `review-passed`, remove `needs-codex`.
 - **CHANGES REQUESTED** (any blocker): add `needs-codex`, remove `review-passed`.

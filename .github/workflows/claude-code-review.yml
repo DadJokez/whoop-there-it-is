@@ -33,6 +33,12 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number || inputs.pr }}
+    outputs:
+      sha: ${{ steps.pr.outputs.sha }}
+      ci: ${{ steps.ci.outputs.result }}
+      protected: ${{ steps.guard.outputs.protected }}
+      # The step's own conclusion. The session has no shell, so it cannot write this.
+      claude_outcome: ${{ steps.claude.outcome }}
     steps:
       - name: Resolve the pull request
         id: pr
@@ -46,6 +52,11 @@ jobs:
           fi
           echo "sha=$(jq -r .head.sha pr.json)" >> "$GITHUB_OUTPUT"
           rm pr.json
+
+      # A pass belongs to one commit. Drop the label from any earlier review
+      # before this one starts, so a new push never inherits an old pass.
+      - name: Clear a stale pass label
+        run: gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/review-passed" > /dev/null 2>&1 || true
 
       - name: Check out the base branch (trusted)
         uses: actions/checkout@v6
@@ -68,8 +79,8 @@ jobs:
             echo "protected=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Wait for the core-checks job on this commit. Up to 3 minutes for it to
-      # appear (docs-only changes never start it), then up to 12 for it to finish.
+      # Wait for the core-checks job on this commit: up to 6 minutes for it to
+      # appear (macOS runners can queue), 15 minutes in total.
       - name: Wait for core checks
         id: ci
         env:
@@ -80,7 +91,7 @@ jobs:
             run=$(gh api "repos/$GH_REPO/commits/$SHA/check-runs" \
               --jq '[.check_runs[] | select(.name == "core-checks")] | sort_by(.started_at) | last // empty | "\(.status) \(.conclusion)"' || true)
             if [ -z "$run" ]; then
-              if [ "$i" -ge 12 ]; then break; fi
+              if [ "$i" -ge 24 ]; then break; fi
             elif [ "${run%% *}" = completed ]; then
               result=${run##* }
               break
@@ -103,6 +114,7 @@ jobs:
             -f body="Core checks failed on \`${SHA:0:7}\`. Review skipped until \`bash Scripts/check.sh\` passes." > /dev/null
 
       - name: Review
+        id: claude
         if: steps.ci.outputs.result != 'failure'
         uses: anthropics/claude-code-action@v1
         with:
@@ -129,3 +141,58 @@ jobs:
             --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*),Bash(gh pr review:*),Bash(gh pr comment:*),Bash(gh pr edit:*),Bash(gh issue view:*)"
             --disallowedTools "Edit,Write,NotebookEdit"
+
+  # The merge gate. Runs no model and reads nothing the review session can
+  # author except the first line of its own review, which only the workflow's
+  # bot identity can post. Publishes the `Claude verdict` commit status that
+  # branch protection requires.
+  verdict:
+    name: Publish Claude verdict
+    needs: [review]
+    if: ${{ !cancelled() && needs.review.result != 'skipped' && needs.review.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+      pull-requests: read
+      issues: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+      SHA: ${{ needs.review.outputs.sha }}
+      CI_RESULT: ${{ needs.review.outputs.ci }}
+      PROTECTED: ${{ needs.review.outputs.protected }}
+      CLAUDE_OUTCOME: ${{ needs.review.outputs.claude_outcome }}
+      TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Decide and publish
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$GH_REPO/issues/$PR/labels?per_page=100" --jq '.[].name')
+          has() { printf '%s\n' "$labels" | grep -qx "$1"; }
+          # Latest review on this exact commit posted by the workflow's own identity.
+          body=$(gh api "repos/$GH_REPO/pulls/$PR/reviews?per_page=100" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and .commit_id == \"$SHA\")] | last | .body // \"\"")
+          first_line=${body%%$'\n'*}
+
+          state=failure
+          if [ "$CI_RESULT" != success ]; then
+            desc="Core checks: ${CI_RESULT:-unknown}"
+          elif [ "$CLAUDE_OUTCOME" != success ]; then
+            desc="Review did not complete"
+          elif [ "$PROTECTED" = true ] || has needs-rob; then
+            desc="needs-rob: Rob decides this one"
+          elif has needs-codex; then
+            desc="Changes requested"
+          elif [[ "$first_line" != "**Verdict: PASS**"* ]]; then
+            desc="No passing review on this commit"
+          else
+            state=success
+            desc="Review passed for this commit"
+          fi
+
+          gh api -X POST "repos/$GH_REPO/statuses/$SHA" \
+            -f state="$state" -f context="Claude verdict" \
+            -f description="$desc" -f target_url="$TARGET_URL" > /dev/null
+          echo "Claude verdict: $state ($desc)"
