@@ -113,7 +113,9 @@ struct CheckInStore {
             return CheckIn(day: old.day, feeling: old.feeling, scores: scores, blinded: nil, recordedAt: old.day)
         })
         try save(migrated)
-        try FileManager.default.removeItem(at: v1)
+        // V2 is authoritative after the protected write. A cleanup failure must
+        // not make the first launch report a failed load or hide the new log.
+        try? FileManager.default.removeItem(at: v1)
         return migrated
     }
 
