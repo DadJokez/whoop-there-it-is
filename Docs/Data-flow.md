@@ -9,7 +9,7 @@ The [scoring trial](Scoring.md) shares source selection, sleep windows and effor
 | Dashboard | HealthKit reads Watch sleep, SDNN, sleeping and workout pulse, resting heart rate, exercise, steps, flights and completed workouts. It requests linked effort on supported systems. The iPhone checks on launch, foreground entry, a significant clock change or a manual refresh. Observer updates are best effort. | The app calculates morning recovery, unique activity time and separate rated effort alongside the older recovery and training summaries. The preferred effort stays in memory on the matching Health workout. |
 | 28-day check | An explicit, read-only request inventories 28 completed local dates through yesterday, with an extra day for the first night. Completed workouts starting today appear separately. The check shares the dashboard’s source, sleep and rating rules. | Counts, sources, gaps and workout details stay in the open sheet. Close to discard. Refresh the sheet after editing a workout in Fitness. It never publishes its report to the widget. |
 | Optional Hevy file | A user-selected CSV provides session summaries, working sets and external volume. A fresh file replaces the previous import. | The private summary stays on the phone. The import can enrich training totals. It cannot supply a missing Health effort or alter recovery. |
-| Optional check-in | A 1–5 feeling and the two available scores at response time are saved to private app storage. Only one entry per day is retained. | Show matched dates, editing and deletion. The widget receives the display preference but no answer. |
+| Optional check-in | A 1–5 feeling and the two available scores at response time are saved to private app storage. One entry per local day is retained, up to 1,095. The 28-date filter applies only to the recent view. | Show matched dates, editing and deletion. The widget receives the display preference but no answer. |
 | Widget | The app writes a compact summary atomically to the local App Group after a refresh. The widget reads that file. | The two sizes use the same date gates as the dashboard. A separate midnight entry expires the prior day and rolling week. iOS controls delivery timing. |
 
 ## Resolving conflicting records
@@ -51,3 +51,9 @@ Use **always, sometimes, never** to decide what earns space. The score cards ope
 | Never | Treat an unknown as zero, show yesterday’s totals as current, count a shared interval twice, imply effort from missing pulse or require a subscription for the core calculation. |
 
 See [device checks](Device-check.md) for the separate hardware and synthetic results.
+
+## Check-in storage
+
+On first load, the app reads `check-ins-v2.json`. Only a missing file permits migration from `check-ins-v1.json`. The score dictionary uses `morning-v1` and `original-21d`. A missing reading is omitted and a measured zero is preserved. Migration uses the original day for the recording time and leaves blinding unknown. A first answer records whether the recovery display was hidden. Skipping records nothing. Edits change only the feeling.
+
+Both versions are local to the app. A protected, backup-excluded write must finish before the old file is removed. An unreadable v2 keeps both files untouched and surfaces an open error. Deletion removes both files, legacy first. No answer, timestamp of response or visibility history enters the widget.
