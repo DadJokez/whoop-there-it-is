@@ -87,7 +87,7 @@ Omit empty sections except "Checked and held". Keep it short enough to act on.
 
 ## 6. Labels
 
-Set labels with the REST API after posting the review.
+Set labels with `gh pr edit` after posting the review.
 
 - **PASS** (no blockers, `core-checks` is `success` or legitimately skipped, no protected paths): add `review-passed`, remove `needs-codex`.
 - **CHANGES REQUESTED** (any blocker): add `needs-codex`, remove `review-passed`.
@@ -95,11 +95,11 @@ Set labels with the REST API after posting the review.
 - `core-checks` pending is never a PASS. Missing is acceptable only when every changed file is Markdown or under `Docs/`, since CI skips those. Otherwise give the findings and say the checks have not reported.
 
 ```
-gh api repos/<owner>/<repo>/issues/<n>/labels -f "labels[]=needs-codex"
-gh api -X DELETE repos/<owner>/<repo>/issues/<n>/labels/review-passed
+gh pr edit <n> --add-label needs-codex
+gh pr edit <n> --remove-label review-passed
 ```
 
-A 404 on a delete means the label was not there. Carry on.
+Never remove `needs-rob`. Only Rob does.
 
 ## 7. Protected paths
 
