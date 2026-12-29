@@ -1,0 +1,27 @@
+name: CI
+
+# Runs the deterministic Swift checks. No HealthKit, no signing, no secrets.
+# The full iOS build (Scripts/build-ios.sh) needs Xcode 27 and stays a local step.
+on:
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "Docs/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-checks:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Toolchain
+        run: swiftc --version
+      - name: Core checks
+        run: bash Scripts/check.sh
