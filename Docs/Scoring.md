@@ -78,3 +78,9 @@ The check-in sheet retains the 28-day band table and individual mornings. The se
 At 20 pairs, show Spearman correlation with average ranks for ties. The approximate 90% interval is tanh of atanh(ρ) plus or minus 1.645 times the square root of 1.06/(n − 3). Constant ranks have no correlation.
 
 For T local dates from first through last check-in, rotate the score dates by 7 through T − 7 days, keeping calendar gaps. Re-rank each paired subset, skip shifts under 80% of the original pair count or without variation, and count absolute correlations at least as large as observed. Add one to that count and the usable-shift count before dividing. With no usable shifts there is no comparison. Observational only. Unblinded answers can be influenced by the score.
+
+## Lifting outcome
+
+Only loaded sets of 1–12 reps outside warm-ups qualify. Per exercise, take the largest estimate in the session, pounds × (1 + reps / 30). The expectation is the median of that exercise’s last three to five qualifying sessions within 90 calendar days. Compare the current estimate to that expectation as a percentage difference. For instance, 225 × 5 estimates 262.5 against a prior median of 255, or +2.941%. The session index is the median difference across at least two qualifying exercises.
+
+Match each session to the scores saved in the check-in on its local start date. The table uses the same rank, interval, shift and blinding rules as check-in analysis. There is no retrospective score reconstruction. The outcome stays in memory and cannot affect scores or the widget. Exercise order, deloads, programmed load changes and technique all move this number. Observational only.
