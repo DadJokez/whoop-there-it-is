@@ -55,6 +55,19 @@ struct CheckInView: View {
                     comparison("Usual · 3", range: 3...3)
                     comparison("Good · 4–5", range: 4...5)
                 }
+                DisclosureGroup("Individual mornings") {
+                    ForEach(entries.reversed(), id: \.day) { entry in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(entry.day.formatted(.dateTime.month(.abbreviated).day())
+                                 + " · Felt \(entry.feeling)/5").font(.subheadline.bold())
+                            Text("Morning " + (entry.morning?.formatted() ?? "—")
+                                 + "   Original " + (entry.original?.formatted() ?? "—"))
+                                .font(.subheadline.monospacedDigit()).foregroundStyle(SignalStyle.muted)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 Text("We save the scores available at check-in. Later syncs and edits leave those scores alone. A few days or seeing the score first can skew the comparison.")
                     .font(.footnote).foregroundStyle(SignalStyle.muted)
             }

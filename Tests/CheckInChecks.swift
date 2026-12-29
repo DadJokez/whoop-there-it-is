@@ -21,6 +21,14 @@ func checkCheckIns(now: Date, calendar: Calendar) throws {
     let result = CheckIns.compare(log.entries, range: 4...5)
     precondition(result.morning == 75 && result.original == 76 && result.count == 1)
     precondition(CheckIns.compare(log.entries, range: 1...2).morning == nil)
+    var unpaired = CheckIns()
+    let morningOnly = SignalSnapshot(trainingUpdatedAt: now, healthUpdatedAt: now, recovery: nil,
+                                     sleepMinutes: nil, sleepDate: nil, training: snapshot.training,
+                                     today: snapshot.today)
+    unpaired.record(4, snapshot: morningOnly, now: now, calendar: calendar)
+    let saved = unpaired.recent(now: now, calendar: calendar)
+    precondition(saved.count == 1 && saved[0].morning == 75 && saved[0].original == nil)
+    precondition(CheckIns.compare(saved, range: 1...5).count == 0)
     for i in 2...28 {
         let next = calendar.date(byAdding: .day, value: i, to: today)!
         log.record(1, snapshot: nil, now: next, calendar: calendar)

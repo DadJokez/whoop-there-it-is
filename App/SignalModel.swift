@@ -32,6 +32,12 @@ final class SignalModel: ObservableObject {
             hevy = try? JSONDecoder().decode(HevyLibrary.self, from: data)
         }
         loadCheckIns()
+        // A skip should last through a same-day relaunch without saving a
+        // check-in. The visibility flag already belongs to the local day.
+        if checkInFirst, checkInIssue == nil, let saved = snapshot?.currentDay(asOf: .now),
+           !saved.hideRecovery, !checkIns.entries.contains(where: { $0.day == saved.day }) {
+            skippedDay = saved.day
+        }
     }
 
     func start() {
@@ -117,6 +123,7 @@ final class SignalModel: ObservableObject {
             try JSONEncoder().encode(log).writePrivate(to: Self.checkInURL())
             checkIns = log
             checkInIssue = nil
+            skippedDay = nil
             updateVisibility()
         } catch {
             checkInIssue = "Couldn’t save your check-in. Unlock your iPhone and try again."
@@ -134,6 +141,7 @@ final class SignalModel: ObservableObject {
         }
         checkIns = CheckIns()
         checkInIssue = nil
+        skippedDay = nil
         updateVisibility()
     }
 
