@@ -62,6 +62,7 @@ struct Morning {
         let nights: Int
         let usual: Double?
         let points: Double?
+        let floorBound: Bool
     }
 
     let wake: Date?
@@ -79,13 +80,25 @@ struct Morning {
         return Int((50 + a + b).rounded())
     }
 
-    var reason: String? {
-        if minutes == nil { return "No Watch sleep ending today" }
-        if (minutes ?? 0) < Self.minimumMinutes { return "Short recording · possible gap" }
-        if hrv.value == nil { return sdnnCount < 2 ? "Need two overnight HRV readings" : "HRV readings too close together" }
-        if pulse.value == nil { return "Gaps in sleeping pulse" }
-        if score == nil { return "Building baseline · \(min(hrv.nights, pulse.nights)) of \(Self.minimumNights) nights" }
+    var abstention: AbstainReason? {
+        if minutes == nil { return .noSleep }
+        if (minutes ?? 0) < Self.minimumMinutes { return .shortRecording }
+        if hrv.value == nil { return sdnnCount < 2 ? .tooFewHRV : .tooClose }
+        if pulse.value == nil { return .pulseGaps }
+        if score == nil { return .buildingBaseline }
         return nil
+    }
+
+    var reason: String? {
+        switch abstention {
+        case .noSleep: return "No Watch sleep ending today"
+        case .shortRecording: return "Short recording · possible gap"
+        case .tooFewHRV: return "Need two overnight HRV readings"
+        case .tooClose: return "HRV readings too close together"
+        case .pulseGaps: return "Gaps in sleeping pulse"
+        case .buildingBaseline: return "Building baseline · \(min(hrv.nights, pulse.nights)) of \(Self.minimumNights) nights"
+        case nil: return nil
+        }
     }
 
     static let minimumNights = 14
@@ -122,15 +135,16 @@ struct Morning {
     private static func compare(_ value: Double?, with history: [Double], logHRV: Bool) -> Metric {
         let values = logHRV ? history.map(log) : history
         guard values.count >= minimumNights, let center = median(values) else {
-            return Metric(value: value, nights: values.count, usual: nil, points: nil)
+            return Metric(value: value, nights: values.count, usual: nil, points: nil, floorBound: false)
         }
         let deviation = median(values.map { abs($0 - center) }) ?? 0
-        let spread = max(logHRV ? 0.08 : 2, 1.4826 * deviation)
+        let floor = logHRV ? 0.08 : 2
+        let spread = max(floor, 1.4826 * deviation)
         let points = value.map { current in
             let change = logHRV ? log(current) - center : center - current
             return min(25, max(-25, 12.5 * change / spread))
         }
         return Metric(value: value, nights: values.count,
-                      usual: logHRV ? exp(center) : center, points: points)
+                      usual: logHRV ? exp(center) : center, points: points, floorBound: spread == floor)
     }
 }

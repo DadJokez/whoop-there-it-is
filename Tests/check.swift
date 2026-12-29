@@ -2,7 +2,7 @@ import Foundation
 
 @main
 struct Check {
-    static func main() throws {
+    static func main() async throws {
         let iso = ISO8601DateFormatter()
         func time(_ text: String) -> Date { iso.date(from: text)! }
         var calendar = Calendar(identifier: .gregorian)
@@ -13,6 +13,7 @@ struct Check {
         checkIntervals()
         checkMorning(now: now, calendar: calendar)
         checkNightSummaries(now: now, calendar: calendar)
+        try await checkReplay(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
