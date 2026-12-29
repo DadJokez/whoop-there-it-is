@@ -121,10 +121,30 @@ struct MorningDetails: View {
 struct ActivityDetails: View {
     let activity: ActivityDay?
     let today: TodaySignal?
+    let cardio: CardioLoad.Report?
     let effortIssue: String?
 
     var body: some View {
         if let activity {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Cardio load").font(.headline)
+                if let report = cardio {
+                    if let day = report.total.value {
+                        Text("\(day.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                            .font(.title2.bold())
+                        Text(day.coverageLabel)
+                    } else { Text(report.total.reason ?? "Cardio load unavailable") }
+                    if let anchor = report.anchor {
+                        Text("\(anchor.source.rawValue) intensity anchor · \(anchor.value.formatted(.number.precision(.fractionLength(0...1)))) bpm")
+                    }
+                    if let usual = report.usual {
+                        Text("Usual training day · \(usual.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                        if let rank = report.percentile { Text("Today’s percentile · \(rank)") }
+                    } else { Text("Usual needs five training days in the previous 28 days.") }
+                } else { Text("Cardio load unavailable. Refresh to retry.") }
+                Text("Heart-rate zones under-read lifting. Only Watch workouts count. Missing readings add no points.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+            }
             VStack(alignment: .leading, spacing: 10) {
                 Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? "No timed Watch activity yet")
                     .font(.system(.title, design: .rounded, weight: .bold)).foregroundStyle(SignalStyle.amber)

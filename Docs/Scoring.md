@@ -70,3 +70,11 @@ In sample mode a 52-minute lift rated 8 contributes **416 effort-minutes** and a
 [Check-ins](../Shared/CheckIns.swift) are optional and private to the phone. The app stores the local day, answer and available scores in a protected file excluded from backup. It trims to 28 dates on the next save. **Delete all check-ins** removes that file without touching Health. The widget receives no answers, effort ratings, workout pulse or sensor history.
 
 See [data flow](Data-flow.md), [device checks](Device-check.md) and the [automated tests](../Tests). The scoring trial is independent of the original standalone design sandbox.
+
+## Cardio load
+
+Only Watch-attributed workouts and Watch pulse contribute. In each active one-minute bin the median pulse divided by the intensity anchor gives a weight of 0 below 50%, then 1, 2, 3, 4 or 5 starting at 50%, 60%, 70%, 80% and 90%. Multiply by the active seconds divided by 60. Local midnight splits a workout across days. Exclude pauses and count each observed bin only once. No interpolation. Coverage under 80% is a partial lower bound. No measured pulse or overlapping active workouts withhold the day total. Heart-rate zones under-read lifting.
+
+Use the higher of the observed reference and 208 minus 0.7 times age when optional birth-date access is available. The observed reference is the highest bin median with at least three distinct readings in Watch sessions of at least ten active minutes in the trailing 365 days. Refresh after 30 days or a higher qualifying reading today. Without either reference the comparison is unavailable.
+
+Only the observed reference, its computation date and up to 90 local days of totals and coverage are saved in protected, backup-excluded app storage. Birth date, age, predicted reference and raw readings are never saved. The initial history read processes workouts sequentially and releases each pulse stream. A usual day needs at least five positive-load days among the previous 28 local dates. Use the median and count days below today's value plus half of ties for its percentile. These numbers are independent of effort and sets.
