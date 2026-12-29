@@ -53,7 +53,8 @@ func checkCheckIns(now: Date, calendar: Calendar) throws {
     precondition(snapshot.currentDay(asOf: now, calendar: shifted) == nil)
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: file) }
-    try data.writePrivate(to: file)
+    // Match SnapshotStore's actual protection class. The Mac can be locked during CI.
+    try data.writePrivate(to: file, protection: .completeFileProtectionUntilFirstUserAuthentication)
     let backup = try file.resourceValues(forKeys: [.isExcludedFromBackupKey])
     precondition(backup.isExcludedFromBackup == true)
     print("Check-in edits, missed dates, matched comparisons, private storage and old widget files passed.")
