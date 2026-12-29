@@ -1,15 +1,16 @@
 # Lift Signal data flow
 
-**Build order** — Verify the records first. Compare scoring methods only when the inputs are understood. Simplify the interface after deciding which information helps someone act. This pass keeps the recovery formula, comparison thresholds and weights. There is no production strain score.
+The [scoring trial](Scoring.md) shares source selection, sleep windows and effort preferences with the read-only coverage report. The original 21-day formula remains available for comparison.
 
 ## What happens when you refresh
 
 | Path | Input and handling | Output |
 | --- | --- | --- |
-| Dashboard | HealthKit reads Watch sleep, SDNN, resting heart rate and completed workouts. It requests linked effort on supported systems. The iPhone checks on launch, foreground entry, a significant clock change or a manual refresh. Observer updates are best effort. | The app calculates the existing recovery comparison and seven-day training summary. The preferred effort stays in memory on the matching Health workout. |
+| Dashboard | HealthKit reads Watch sleep, SDNN, sleeping and workout pulse, resting heart rate, exercise, steps, flights and completed workouts. It requests linked effort on supported systems. The iPhone checks on launch, foreground entry, a significant clock change or a manual refresh. Observer updates are best effort. | The app calculates morning recovery, unique activity time and separate rated effort alongside the older recovery and training summaries. The preferred effort stays in memory on the matching Health workout. |
 | 28-day check | An explicit, read-only request inventories 28 completed local dates through yesterday, with an extra day for the first night. Completed workouts starting today appear separately. The check shares the dashboard’s source, sleep and rating rules. | Counts, sources, gaps and workout details stay in the open sheet. Close to discard. Refresh the sheet after editing a workout in Fitness. It never publishes its report to the widget. |
 | Optional Hevy file | A user-selected CSV provides session summaries, working sets and external volume. A fresh file replaces the previous import. | The private summary stays on the phone. The import can enrich training totals. It cannot supply a missing Health effort or alter recovery. |
-| Widget | The app writes a compact summary atomically to the local App Group after a refresh. The widget reads that file. | The two sizes use the same date gates as the dashboard. A separate midnight entry expires the old rolling week. iOS controls delivery timing. |
+| Optional check-in | A 1–5 feeling and the two available scores at response time are saved to private app storage. Only one entry per day is retained. | Show matched dates, editing and deletion. The widget receives the display preference but no answer. |
+| Widget | The app writes a compact summary atomically to the local App Group after a refresh. The widget reads that file. | The two sizes use the same date gates as the dashboard. A separate midnight entry expires the prior day and rolling week. iOS controls delivery timing. |
 
 ## Resolving conflicting records
 
@@ -30,17 +31,18 @@
 - For a date without a window, the report checks raw record ends before episode grouping. It distinguishes no visible records, no asleep stages, other sources, limited history, awake overlap, stages attributed to a later wake date and unresolved cases. A Watch pulse between midnight and 6 a.m. is context only. It never fills a sleep gap.
 - A qualifying overnight SDNN sample starts while asleep and finishes within that same asleep span. Multiple identical readings starting at the same instant count once. Conflicting simultaneous values or end times are dropped. Manual, conflicting and unclassified sources stay outside recovery. RMSSD is inventoried separately where available.
 - **Sampling frequency.** One qualifying night contributes one median to the baseline. More readings can change that median and the number of nights that qualify. They cannot replace a missing night. The app never requests AFib data or infers a diagnosis or setting from sample frequency. [Apple documents more frequent rhythm checks](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/atrialfibrillationburden) with AFib History. [Apple requires a physician diagnosis and disables Irregular Rhythm Notifications during setup](https://support.apple.com/en-us/108375). Never ask users to enable this feature for fitness tracking.
-- The existing comparison requires two qualifying overnight readings for today and 14 qualifying nights in the preceding 21 dates. Otherwise it compares daily SDNN against daily history. Resting pulse also needs 14 prior dates. The app states which window it used and when it checked. [Resting pulse can be revised](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/restingheartrate), so even an overnight HRV source cannot guarantee a frozen morning score.
+- The new morning comparison requires 14 of 28 qualifying prior nights per metric and both current readings. It never takes a daytime fallback. [Scoring details](Scoring.md) cover the pulse bins, HRV spacing, sleep duration gate and sensitivity to missing recordings.
+- The original comparison requires two qualifying overnight readings for today and 14 qualifying nights in the preceding 21 dates. Otherwise it compares daily SDNN against daily history. Resting pulse also needs 14 prior dates. The app states which window it used and when it checked. [Resting pulse can be revised](https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/restingheartrate), so even an overnight HRV source cannot guarantee a frozen morning score.
 
 ## Failure and privacy rules
 
 Missing or restricted data is unknown. A visible record count describes only what the app could read. An empty HealthKit response can also occur when access is withheld. Limited-history notices appear when HealthKit supplies a cutoff. A failed sleep query suppresses the night strip and sleep-based comparisons. A fully failed or locked refresh keeps the original cache timestamp and clears the live rating. A partially failed dashboard query identifies the missing category. Rolling training totals expire on the next local calendar day even if the underlying file remains. A dashboard refresh is independent of a coverage check.
 
-No Health writes, raw exports, telemetry, cloud service or AI requests are needed. The widget file contains summary values, the HRV window, timestamps and a last workout summary. It never includes raw measurements, per-source traces, linked ratings or device identifiers. The sample toggle uses synthetic views and never writes its example values to the widget.
+No Health writes, raw exports, telemetry, cloud service or AI requests are needed. The widget file contains summary values, the last local day, a visibility flag, the HRV window, timestamps and a last workout summary. Health, Hevy and check-in files are excluded from backup on write. Check-ins are protected separately from the shared file. It never includes raw measurements, per-source traces, linked ratings or device identifiers. The sample toggle uses synthetic views and never writes its example values to the widget.
 
-## Later interface decisions
+## Dashboard decisions
 
-Use **always, sometimes, never** to decide what earns space. This is a brief for the future design pass.
+Use **always, sometimes, never** to decide what earns space. The score cards open the explanation. Training and coverage open separate sheets.
 
 | Frequency | Information |
 | --- | --- |
