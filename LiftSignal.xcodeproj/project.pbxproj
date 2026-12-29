@@ -1,0 +1,481 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		11FB9AF1646CDDC2AD60A33F /* HealthReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50840EC37DED407767FB37E2 /* HealthReader.swift */; };
+		12AE2CDB1EC5D533B864494C /* SignalStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A60538E411E13FB32B4A2DF /* SignalStyle.swift */; };
+		20A6651DC812D6FD929A4920 /* SignalStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A60538E411E13FB32B4A2DF /* SignalStyle.swift */; };
+		41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54517AE7D77628529ADD7F04 /* RecoveryMath.swift */; };
+		4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */; };
+		6495A8520B6819C0CB062CAE /* WatchHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A90A6C6919B7427C82C2AC /* WatchHistory.swift */; };
+		771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164C12EA4334A3AD1467EF6C /* CoverageReader.swift */; };
+		7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C58CF5C9607BC6819DA537 /* CoverageExample.swift */; };
+		812C7E58910C2D65715E0C2F /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEA06620B76BD25A0533ED3 /* Training.swift */; };
+		95750D3EB92598C7A19CAB2C /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534C4F2EECCFB446008A333C /* Snapshot.swift */; };
+		9E50C7CD6F31747E2A69E1BB /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534C4F2EECCFB446008A333C /* Snapshot.swift */; };
+		A021F2F4354A10ACA38F8BB1 /* LiftSignalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */; };
+		B11FF81A01EDA2054FA78376 /* LiftSignalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */; };
+		BCE7F88CEE338E8352173131 /* CoverageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */; };
+		C3AFB42DB918C5DFCC0C66D6 /* Coverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828111F9C733BFD99AB0058F /* Coverage.swift */; };
+		CB639D6DCE7DD1E8CEC6BC33 /* LiftSignalWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D1A079C11A5658F0AC8C397B /* SignalModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA25083F5B170CB01BB00847 /* SignalModel.swift */; };
+		ED7888969FEF29AFE0381407 /* CoverageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		1FAE2BEA714FE52C077B629B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F2DF7429999121EABE83A789 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4413202395DF15BF753F64C3;
+			remoteInfo = LiftSignalWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5A27F6F84CB4C80C5ABAC7BD /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CB639D6DCE7DD1E8CEC6BC33 /* LiftSignalWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		164C12EA4334A3AD1467EF6C /* CoverageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageReader.swift; sourceTree = "<group>"; };
+		18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageDetails.swift; sourceTree = "<group>"; };
+		1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalWidget.swift; sourceTree = "<group>"; };
+		20C58CF5C9607BC6819DA537 /* CoverageExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageExample.swift; sourceTree = "<group>"; };
+		38A90A6C6919B7427C82C2AC /* WatchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHistory.swift; sourceTree = "<group>"; };
+		4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRecords.swift; sourceTree = "<group>"; };
+		50840EC37DED407767FB37E2 /* HealthReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthReader.swift; sourceTree = "<group>"; };
+		534C4F2EECCFB446008A333C /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
+		54517AE7D77628529ADD7F04 /* RecoveryMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryMath.swift; sourceTree = "<group>"; };
+		5A60538E411E13FB32B4A2DF /* SignalStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalStyle.swift; sourceTree = "<group>"; };
+		828111F9C733BFD99AB0058F /* Coverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coverage.swift; sourceTree = "<group>"; };
+		8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LiftSignalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageView.swift; sourceTree = "<group>"; };
+		BA25083F5B170CB01BB00847 /* SignalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalModel.swift; sourceTree = "<group>"; };
+		BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalApp.swift; sourceTree = "<group>"; };
+		E0E5CAF82F409094969EF2FD /* LiftSignal.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftSignal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EEEA06620B76BD25A0533ED3 /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		446A992ACF7C564AB13C1E87 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E0E5CAF82F409094969EF2FD /* LiftSignal.app */,
+				8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		78187E3288C4B915844B5A89 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		A45EC5AC87B0F2C43972A6A6 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */,
+				20C58CF5C9607BC6819DA537 /* CoverageExample.swift */,
+				164C12EA4334A3AD1467EF6C /* CoverageReader.swift */,
+				9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */,
+				50840EC37DED407767FB37E2 /* HealthReader.swift */,
+				4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */,
+				BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */,
+				BA25083F5B170CB01BB00847 /* SignalModel.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		BB5B7A8D2516DD1D70289835 = {
+			isa = PBXGroup;
+			children = (
+				A45EC5AC87B0F2C43972A6A6 /* App */,
+				D006AC299DB3A699473D28B4 /* Shared */,
+				78187E3288C4B915844B5A89 /* Widget */,
+				446A992ACF7C564AB13C1E87 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D006AC299DB3A699473D28B4 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				828111F9C733BFD99AB0058F /* Coverage.swift */,
+				54517AE7D77628529ADD7F04 /* RecoveryMath.swift */,
+				5A60538E411E13FB32B4A2DF /* SignalStyle.swift */,
+				534C4F2EECCFB446008A333C /* Snapshot.swift */,
+				EEEA06620B76BD25A0533ED3 /* Training.swift */,
+				38A90A6C6919B7427C82C2AC /* WatchHistory.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4413202395DF15BF753F64C3 /* LiftSignalWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00A614CAF3DD101AF8A61711 /* Build configuration list for PBXNativeTarget "LiftSignalWidget" */;
+			buildPhases = (
+				720FAC227158C0A844B9BEB5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LiftSignalWidget;
+			packageProductDependencies = (
+			);
+			productName = LiftSignalWidget;
+			productReference = 8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FD52DC7D57178EE8DF01E166 /* LiftSignal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A2FA69B83770EAE7C1DC77A /* Build configuration list for PBXNativeTarget "LiftSignal" */;
+			buildPhases = (
+				E079BF03A013A4F52AD4B27D /* Sources */,
+				5A27F6F84CB4C80C5ABAC7BD /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A911B7BE5CD19A7355FA2FC0 /* PBXTargetDependency */,
+			);
+			name = LiftSignal;
+			packageProductDependencies = (
+			);
+			productName = LiftSignal;
+			productReference = E0E5CAF82F409094969EF2FD /* LiftSignal.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F2DF7429999121EABE83A789 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4413202395DF15BF753F64C3 = {
+						ProvisioningStyle = Automatic;
+					};
+					FD52DC7D57178EE8DF01E166 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 41074B3530CF870AE399F8A4 /* Build configuration list for PBXProject "LiftSignal" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = BB5B7A8D2516DD1D70289835;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 446A992ACF7C564AB13C1E87 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FD52DC7D57178EE8DF01E166 /* LiftSignal */,
+				4413202395DF15BF753F64C3 /* LiftSignalWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		720FAC227158C0A844B9BEB5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A021F2F4354A10ACA38F8BB1 /* LiftSignalWidget.swift in Sources */,
+				20A6651DC812D6FD929A4920 /* SignalStyle.swift in Sources */,
+				9E50C7CD6F31747E2A69E1BB /* Snapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E079BF03A013A4F52AD4B27D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3AFB42DB918C5DFCC0C66D6 /* Coverage.swift in Sources */,
+				BCE7F88CEE338E8352173131 /* CoverageDetails.swift in Sources */,
+				7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */,
+				771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */,
+				ED7888969FEF29AFE0381407 /* CoverageView.swift in Sources */,
+				11FB9AF1646CDDC2AD60A33F /* HealthReader.swift in Sources */,
+				4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */,
+				B11FF81A01EDA2054FA78376 /* LiftSignalApp.swift in Sources */,
+				41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */,
+				D1A079C11A5658F0AC8C397B /* SignalModel.swift in Sources */,
+				12AE2CDB1EC5D533B864494C /* SignalStyle.swift in Sources */,
+				95750D3EB92598C7A19CAB2C /* Snapshot.swift in Sources */,
+				812C7E58910C2D65715E0C2F /* Training.swift in Sources */,
+				6495A8520B6819C0CB062CAE /* WatchHistory.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A911B7BE5CD19A7355FA2FC0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4413202395DF15BF753F64C3 /* LiftSignalWidget */;
+			targetProxy = 1FAE2BEA714FE52C077B629B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		55D9C7D7B077DD9AE2C47110 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LIFT_SIGNAL_APP_GROUP = group.co.lindmark.liftsignal;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		90838A96068B43BD4C2C0661 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/LiftSignal.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = co.lindmark.liftsignal;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		98AA75E7344A6C8C293665DC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/LiftSignalWidget.entitlements;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = co.lindmark.liftsignal.widget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B793DC71539BCAB6C2ECF88E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/LiftSignal.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = co.lindmark.liftsignal;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		E73E2BAC021DC0A7B3EC1C7A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LIFT_SIGNAL_APP_GROUP = group.co.lindmark.liftsignal;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		EE2BAEBB94E7039DA3A840A5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Widget/LiftSignalWidget.entitlements;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = co.lindmark.liftsignal.widget;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00A614CAF3DD101AF8A61711 /* Build configuration list for PBXNativeTarget "LiftSignalWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				98AA75E7344A6C8C293665DC /* Debug */,
+				EE2BAEBB94E7039DA3A840A5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		41074B3530CF870AE399F8A4 /* Build configuration list for PBXProject "LiftSignal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				55D9C7D7B077DD9AE2C47110 /* Debug */,
+				E73E2BAC021DC0A7B3EC1C7A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8A2FA69B83770EAE7C1DC77A /* Build configuration list for PBXNativeTarget "LiftSignal" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B793DC71539BCAB6C2ECF88E /* Debug */,
+				90838A96068B43BD4C2C0661 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F2DF7429999121EABE83A789 /* Project object */;
+}

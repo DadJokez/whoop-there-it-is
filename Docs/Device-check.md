@@ -1,0 +1,59 @@
+# Checking coverage on a real iPhone
+
+Use the iPhone paired with the Watch. No raw Health export, API key or Hevy CSV is needed. Keep any real readings and screenshots out of the repository.
+
+## Build and launch checks
+
+- A free Xcode Personal Team issued device profiles for the app and widget. Both signatures and the shared group were verified. The signed app launched on a physical iPhone and the embedded extension process started. Home Screen widget freshness still needs a separate check.
+- The first device trial confirmed visible Ultra 3 sleep records and Hevy workouts. Editing a Fitness rating exposed two values on one workout in the original audit. On the updated build, the same session appeared once with just the edited rating. See the results below.
+- For a fresh install, enable Developer Mode if prompted. If iOS blocks first launch, check **Settings → General → VPN & Device Management** for the developer profile belonging to your own signing account. With the free team, repeat provisioning after seven days. Check that both managed profiles include the same App Group if signing fails.
+- Keep the phone unlocked for the first Health request. The cable can be removed after installation. The app reads Health locally.
+
+## Device trial results
+
+**The edited rating passed on a physical iPhone.** In iPhone Mirroring, the workout in Apple Fitness matched the Hevy entry in Lift Signal by recorder, date, time and duration. Only the preferred value appeared. The original rating stayed out of the UI after switching apps, refreshing, opening and closing sample mode, dismissing a check during loading and running a new check. The test left sample mode off. It did not write to Fitness or Health. One matched edit does not establish how HealthKit resolves every possible conflict.
+
+**Other checks that passed on the phone.** The dashboard explanation added up after rounding. The three coverage tabs worked. The effort explanation, estimates, overnight metrics, source lists and nightly details expanded. An estimate stayed behind its own disclosure when a workout also had a rating. The report kept its place on returning from Fitness. A canceled check could be reopened without a stuck spinner or stale sample results.
+
+## Follow-up data-flow trial
+
+The signed app was updated in place. The trial used read-only views in iPhone Mirroring. No raw Health export, screenshots, personal values or device identifiers were saved in the project.
+
+| Check | Result | Limit |
+| --- | --- | --- |
+| Heart rate during a Hevy lift | Watch and AirPods source categories were visible in the same workout. Taking the union of the intervals accounted for the full active window. The old Watch-only count was a subset. The new display identifies shared intervals and shows a separate zone duration when provided. | An occupied interval can contain a single observation. The check cannot reproduce Apple's internal source selection or infer missing seconds. |
+| Effort after editing in Fitness | Last lift and the current workout showed the same single preferred rating after reopening and rechecking. The historical subtotal was explicitly through yesterday. | Exact links come from Health. One device trial cannot guarantee the preference for every edit. The coverage sheet is a point-in-time report. Refresh it after changes. |
+| Recovery inputs | The daily HRV indicator and check time were visible. The explanation showed insufficient qualifying overnight history. Each visible Watch sleep window in the audit had multiple SDNN observations. | A daily comparison can change. The overnight eligibility threshold is unchanged and unvalidated. |
+| Sleep dates | Raw record ends on dates without a wake window were either absent or accounted for on the next wake date, including a shorter episode. Watch pulse alone never created sleep. | Missing visible records cannot establish why the gap occurred or whether the Watch was worn. |
+| Rollover and failures | Mac tests hid stale training for both sizes and suppressed the calendar for a failed sleep query. | Physical midnight delivery, restricted access and locked-phone behavior still require a device trial. |
+
+See the [data-flow rules](Data-flow.md) for the calculation boundaries and what the app keeps on device.
+
+### Software checks
+
+- Run the three scripts in the [README](../README.md). The deterministic checks include all 90 ordered edits between different whole-number ratings, conflicting and missing ratings, pauses, duplicate sources, source isolation, CSV parsing, two sleep episodes on one wake date, old snapshot decoding, time shifts and stale data.
+- The reference test compares 512 repeatable workout cases to an independent second-by-second count. Another 36 date cases exercise six time zones, including a half-hour daylight saving shift. These tests validate the app's arithmetic given known inputs.
+- A standalone Mac test used unsaved HealthKit objects to exercise the shared adapter. It checked stage classification, unit conversion, manual and non-wrist filtering, Apple Watch and headphone attribution, and pause and resume events. It used macOS availability guards and never opened a Health store. Only the iPhone trial exercised real effort relationships and zone summaries.
+- Separate offscreen Mac SwiftUI checks covered 75 coverage views across five widths, three tabs and five states. Ten widget renders covered both sizes with empty, current, daily-HRV, previous-day and eight-day-old fixtures. A temporary in-memory refresh test simulated failed reads before and after success, changes arriving during a refresh, and a deleted effort. These checks bypass Apple's actual HealthKit and WidgetKit delivery.
+- The device trial left sample mode off. No permissions, workout ratings, accessibility settings or Home Screen layouts were changed by these checks. Battery impact, overnight sync, a live CSV import, physical widget placement and older OS versions remain untested.
+
+## One short test for each workflow
+
+1. Open **28-day data coverage** with sample mode on. Check that the example shows 25 recorded nights, 14 workout records and four ratings across five Hevy sessions. The newest example lift shows one preferred rating of 8/10. Expand **Estimated effort** to see a separate estimate of 6/10. Close the sheet and turn off sample mode.
+2. Open the sheet again and choose **Check Apple Health**. Grant only the desired read categories. Confirm the dates end yesterday. In **Sleep**, inspect **Sleep sources and gaps** and the pulse and HRV rows. Note whether the expected Watch model appears. Daily wear does not guarantee two HRV readings per night.
+3. In **Workouts**, locate one completed Hevy workout already synced to Health. Check the date, time and recorder. On iOS 18 or later with compatible Watch software, open **Fitness → Sessions → that workout → Effort**. If available, enter an honest 1–10 whole-session rating or inspect an existing one. After sync, refresh the coverage sheet. The same record should show the rating, with no new workout. For a latest Health lift, confirm the dashboard agrees after its own refresh. A session from today is above the previous 28 days. Do not start a second recorder.
+4. Check an Apple-recorded row or other cardio workout. Estimated effort should stay separately labeled. Verify yoga and flexibility retain the recorded type. Compare the duration with any recorded pauses. Check overlap warnings if two apps wrote the same workout.
+5. Compare **Daily** with visible Watch records in Health. Tap a row to see other source categories. Check that a gap cannot be mistaken for a recommendation to exercise.
+6. Verify changing permissions, limited history, locked-phone refresh, overnight sync and widget freshness on hardware. Check the app and widget sign with the same App Group. The coverage sheet never publishes its data to the widget.
+
+## How to interpret a discrepancy
+
+- Apple [documents editing effort in Fitness](https://support.apple.com/guide/watch/apdd16e8761a/watchos). [Hevy documents Health sync](https://help.hevyapp.com/hc/en-us/articles/36957445562775-Hevy-Not-Syncing-to-Apple-Health-Step-by-Step-Troubleshooting-Guide). Specific third-party sessions still need device verification. Check the correct workout, sync, read permissions for both effort types and OS support before treating an absent link as an unrated workout.
+- The app requests [HealthKit relationships](https://developer.apple.com/documentation/updates/healthkit) by workout, matches the workout UUID in memory and uses only whole-workout relationships. A link does not independently verify who entered it. The Hevy subtotal uses the recorder name. CSV ratings, estimated scores and nearby unlinked values cannot fill a missing rating.
+- Equal ratings count once. When several different ratings are linked, the app asks HealthKit for its [most relevant sample](https://developer.apple.com/documentation/healthkit/hkworkouteffortrelationshipqueryoptions/mostrelevant). Only a single matching reported value qualifies. This preference does not guarantee edit order. If the result is ambiguous, the app flags a conflict and leaves the workout out of the rated subtotal. The workout still counts as a record.
+- The audit uses Watch metadata, including the Ultra 3 model code from Xcode's device profile. Manual and conflicting sources are separated. Other Watch models can contribute. A writer label does not prove which physical sensor supplied a sample. Mixed Watches, incomplete metadata and external sensors need review before a Watch-specific score.
+- For sleep, overlapping asleep periods count once. Known awake periods are excluded. The longest episode ending each day supplies overnight comparisons. Shorter episodes appear separately. The reader groups breaks up to 75 minutes. An isolated nap can count. HRV is counted only when contained inside asleep time. Temperature can span a whole night. Sample counts and occupied bins measure availability, never accuracy. RMSSD is queried on iOS 27 or later when available.
+- Workout coverage uses minute bins aligned to the session, excluding known paused time. A partial bin counts if there is active time. A single pulse sample marks a bin present. Grouped samples contribute individual observation times. Manual entries are excluded. The report separates Watch and other sources and counts each shared interval once. Distinct overlapping workouts are shown to expose duplicate recording. They do not generate extra strain points.
+- HealthKit can hide records for privacy. Empty results cannot distinguish denied access from absent data. Refresh after unlocking or after a delayed sync. If a check fails, verify the displayed timestamp.
+
+**Feedback can stay anonymous.** Useful details are iOS and watchOS versions, which source labels appeared, whether ratings matched in Fitness, and any unexplained gaps. No dates, precise vitals or device IDs are necessary.
