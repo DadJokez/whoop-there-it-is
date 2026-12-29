@@ -14,6 +14,7 @@ struct Check {
         checkMorning(now: now, calendar: calendar)
         checkNightSummaries(now: now, calendar: calendar)
         try await checkReplay(now: now, calendar: calendar)
+        try checkReliability(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
