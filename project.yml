@@ -1,4 +1,6 @@
 name: LiftSignal
+fileGroups:
+  - Tests
 options:
   bundleIdPrefix: co.lindmark.liftsignal
   deploymentTarget:

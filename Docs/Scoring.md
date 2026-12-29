@@ -70,3 +70,11 @@ In sample mode a 52-minute lift rated 8 contributes **416 effort-minutes** and a
 [Check-ins](../Shared/CheckIns.swift) are optional and private to the phone. Each first answer saves the local day, timestamp, feeling, whether recovery was hidden and the available scores by algorithm ID. A missing score has no key. Edits preserve that first snapshot. The log keeps the latest 1,095 entries. The individual view still covers 28 local dates. Migrated entries have unknown visibility and use the original day as the timestamp. **Delete all check-ins** removes both file versions without touching Health. The widget receives no answers, effort ratings, workout pulse or sensor history.
 
 See [data flow](Data-flow.md), [device checks](Device-check.md) and the [automated tests](../Tests). The scoring trial is independent of the original standalone design sandbox.
+
+## Check-in associations
+
+The check-in sheet retains the 28-day band table and individual mornings. The separate association table uses all retained mornings with both a feeling and a recorded score for that algorithm. The blinded column requires an explicit blinded answer. Earlier entries with unknown blinding stay in All only. There is no new file, network request or widget field.
+
+At 20 pairs, show Spearman correlation with average ranks for ties. The approximate 90% interval is tanh of atanh(ρ) plus or minus 1.645 times the square root of 1.06/(n − 3). Constant ranks have no correlation.
+
+For T local dates from first through last check-in, rotate the score dates by 7 through T − 7 days, keeping calendar gaps. Re-rank each paired subset, skip shifts under 80% of the original pair count or without variation, and count absolute correlations at least as large as observed. Add one to that count and the usable-shift count before dividing. With no usable shifts there is no comparison. Observational only. Unblinded answers can be influenced by the score.
