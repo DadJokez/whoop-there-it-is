@@ -12,6 +12,7 @@ struct Check {
         try checkFlow(now: now, calendar: calendar)
         checkIntervals()
         checkMorning(now: now, calendar: calendar)
+        checkNightSummaries(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
