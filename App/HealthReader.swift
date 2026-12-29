@@ -13,6 +13,7 @@ final class HealthReader {
         let lifts: [TrainingSession]?
         let rowing: [TrainingSession]?
         let morning: Morning
+        let flags: NightFlags
         let activity: ActivityDay
     }
 
@@ -32,7 +33,7 @@ final class HealthReader {
     }
 
     func requestAccess() async throws {
-        try await store.requestAuthorization(toShare: [], read: Set(types.map { $0 as HKObjectType }))
+        try await HealthRecords.requestWithVitals(Set(types.map { $0 as HKObjectType }), store: store)
     }
 
     func observeChanges(onChange: @escaping @MainActor () async -> Void) {
@@ -130,13 +131,18 @@ private struct DashboardQueries {
         try Task.checkCancellation()
         if sleeps == nil && workouts == nil && sdnn.isEmpty && resting.isEmpty &&
             exercise.isEmpty && steps.isEmpty && flights.isEmpty { throw ReadError.unavailable }
-        let morning = Morning.assess(sleep: sleep, sdnn: sdnn, pulse: pulse, now: now, calendar: calendar)
+        let vitals = try await HealthRecords.optionalVitals(period[0], now: now, store: store)
+        let dates = (-28...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
+        let nights = NightSummary.build(dates: dates, sleep: sleep, sdnn: sdnn, pulse: pulse, now: now, vitals: vitals)
+        let prior = Array(nights.dropLast())
+        let morning = Morning.assess(current: nights[28], prior: prior)
+        let flags = NightFlags(current: nights[28], prior: prior, calendar: calendar)
         let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
                                              flights: flights, pulse: pulse, now: now, calendar: calendar)
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, activity: activity)
+                                     morning: morning, flags: flags, activity: activity)
     }
 
     private enum ReadError: Error { case unavailable }

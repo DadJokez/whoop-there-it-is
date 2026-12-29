@@ -2,6 +2,37 @@ import Foundation
 import HealthKit
 
 extension HealthRecords {
+    static var optionalVitalTypes: Set<HKObjectType> {
+        if #available(iOS 16, *) {
+            return [HKQuantityType(.respiratoryRate), HKQuantityType(.appleSleepingWristTemperature)]
+        }
+        return []
+    }
+
+    static func requestWithVitals(_ base: Set<HKObjectType>, store: HKHealthStore) async throws {
+        do {
+            try await store.requestAuthorization(toShare: [], read: base.union(optionalVitalTypes))
+        } catch {
+            try Task.checkCancellation()
+            try await store.requestAuthorization(toShare: [], read: base)
+        }
+    }
+
+    static func optionalVitals(_ range: DateInterval, now: Date, store: HKHealthStore) async throws -> OvernightVitals? {
+        guard #available(iOS 16, *) else { return nil }
+        func read(_ type: HKQuantityTypeIdentifier, _ unit: HKUnit) async throws -> [VitalSample] {
+            do {
+                return try await quantities(HKQuantityType(type), unit: unit, windows: [range], watchOnly: true, store: store)
+            } catch {
+                try Task.checkCancellation()
+                return []
+            }
+        }
+        let breathing = try await read(.respiratoryRate, .count().unitDivided(by: .minute()))
+        let wrist = try await read(.appleSleepingWristTemperature, .degreeCelsius())
+        return OvernightVitals(respiration: breathing, temperature: wrist, now: now)
+    }
+
     enum QuantityError: Error { case incompleteSeries }
 
     /// Read the actual entries, including their times and units. Never expand a

@@ -14,7 +14,7 @@ actor ReplayReader {
         guard HKHealthStore.isHealthDataAvailable() else { throw CoverageReader.ReadError.unavailable }
         let types: Set<HKObjectType> = [HKCategoryType(.sleepAnalysis), HKQuantityType(.heartRate),
                                         HKQuantityType(.heartRateVariabilitySDNN)]
-        try await store.requestAuthorization(toShare: [], read: types)
+        try await HealthRecords.requestWithVitals(types, store: store)
         try Task.checkCancellation()
         let calendar = Calendar.current, now = Date.now
         let period = ReplayPeriod(days: days, now: now, calendar: calendar)
@@ -28,7 +28,8 @@ actor ReplayReader {
         try Task.checkCancellation()
         let sdnn = try await HealthRecords.quantities(HKQuantityType(.heartRateVariabilitySDNN),
             unit: .secondUnit(with: .milli), windows: [period.queryRange], watchOnly: true, store: store)
-        return try await period.summaries(sleep: sleep, sdnn: sdnn, now: now) { windows in
+        let vitals = try await HealthRecords.optionalVitals(period.queryRange, now: now, store: store)
+        return try await period.summaries(sleep: sleep, sdnn: sdnn, now: now, vitals: vitals) { windows in
             try await HealthRecords.quantities(HKQuantityType(.heartRate), unit: .count().unitDivided(by: .minute()),
                                                windows: windows, watchOnly: true, store: store)
         }

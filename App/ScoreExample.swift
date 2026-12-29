@@ -4,6 +4,7 @@ import Foundation
 struct ScoreExample {
     static let shared = ScoreExample()
     let morning: Morning
+    let flags: NightFlags
     let activity: ActivityDay
 
     init() {
@@ -38,8 +39,16 @@ struct ScoreExample {
             pulse.append(point(start.addingTimeInterval(Double(minute * 60)), minute >= 52 ? 142 : 106))
         }
         let heart = WatchPulse(pulse, now: now)
-        morning = Morning.assess(sleep: SleepWindows(asleep: spans, awake: [], calendar: calendar),
-                                 sdnn: hrv, pulse: heart, now: now, calendar: calendar)
+        let days = (-28...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
+        var nights = NightSummary.build(dates: days, sleep: SleepWindows(asleep: spans, awake: [], calendar: calendar),
+                                        sdnn: hrv, pulse: heart, now: now)
+        for i in nights.indices where nights[i].minutes != nil {
+            nights[i].respiratoryRate = i == 28 ? 16 : 14
+            nights[i].appleSleepingWristTemperature = i == 28 ? 36.5 : 35.9
+        }
+        let prior = Array(nights.dropLast())
+        morning = Morning.assess(current: nights[28], prior: prior)
+        flags = NightFlags(current: nights[28], prior: prior, calendar: calendar)
         activity = ActivityDay.calculate(
             workouts: workouts.map { TimedWorkout(workout: $0, source: .ultra) },
             exercise: [point(rowEnd.addingTimeInterval(-1200), 1800, length: 1800)],

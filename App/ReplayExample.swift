@@ -15,7 +15,9 @@ extension ReplayPeriod {
             let pulse = WatchPulse.Reading(occupied: bins, possible: bins, median: missing ? nil : bpm)
             return NightSummary(wakeDate: day, wake: missing ? nil : day.addingTimeInterval(7 * 3600),
                                 minutes: minutes, otherMinutes: 0, hrv: [.sdnn: hrv], pulse: pulse,
-                                pulseOdd: missing ? nil : bpm + cos(phase), pulseEven: missing ? nil : bpm - cos(phase))
+                                pulseOdd: missing ? nil : bpm + cos(phase), pulseEven: missing ? nil : bpm - cos(phase),
+                                respiratoryRate: missing ? nil : (index % 9 == 0 ? 17 : 14),
+                                appleSleepingWristTemperature: missing ? nil : (index % 9 == 0 ? 36.5 : 35.9))
         }
     }
 }
