@@ -43,7 +43,7 @@ func checkLiftOutcome(now: Date, calendar: Calendar) throws {
     let twoSessions = [current, workout(0, [exercise("Row", [set(170)])])]
     precondition(LiftOutcome.sessions(twoSessions, now: now, calendar: calendar).allSatisfy { $0.index == nil })
 
-    // A pre-existing local check-in is the sole score source. Neither replay nor a feeling fills a missing score.
+    // This interface accepts only recorded check-ins. A missing score cannot be supplied by a feeling.
     let records = (0..<45).map { previous($0, Double(150 + (($0 * 17) % 41))) }
     let sessions = LiftOutcome.sessions(records, now: now, calendar: calendar)
     let entries = (0..<45).map { i -> CheckIn in
@@ -65,5 +65,25 @@ func checkLiftOutcome(now: Date, calendar: Calendar) throws {
     precondition(alternate[1].all.rho == rows[1].all.rho && entries[0].scores == ["trial": 80])
     let shifted = try LiftOutcome.recorded([result], entries: [entries[1]], calendar: calendar)
     precondition(shifted.isEmpty)
+    // Each completed session pairs once, even if a second session shares the same morning.
+    let later = LiftOutcome.Session(start: result.start.addingTimeInterval(3600), exercises: result.exercises)
+    let doubled = try LiftOutcome.recorded([result, later], entries: [entries[0]], calendar: calendar)
+    precondition(doubled.count == 1 && doubled[0].all.n == 2 && doubled[0].blinded.n == 2)
+    let repeated = sessions.flatMap { [$0, $0] }
+    let twice = try LiftOutcome.recorded(repeated, entries: entries, calendar: calendar)
+    precondition(twice[1].all.n == 44 && twice[1].blinded.n == 40)
+    precondition(twice[1].all.rho == rows[1].all.rho)
+    precondition(twice[1].all.shift?.used == rows[1].all.shift?.used &&
+                 twice[1].all.shift?.insufficient == rows[1].all.shift?.insufficient)
+    // A dense calendar with two sessions on every day still rotates 28 dates, not 56 sessions.
+    let dense = (0..<28).map { i -> LiftOutcome.Session in
+        let performance = LiftOutcome.Performance(top: 100 + Double(i), expected: 100)
+        return LiftOutcome.Session(start: date(i), exercises: ["a": performance, "b": performance])
+    }
+    let denseEntries = (0..<28).map { i in
+        CheckIn(day: calendar.startOfDay(for: date(i)), feeling: 2, scores: ["trial": i], blinded: true, recordedAt: date(i))
+    }
+    let paired = try LiftOutcome.recorded(dense.flatMap { [$0, $0] }, entries: denseEntries, calendar: calendar)[0].all
+    precondition(paired.n == 56 && paired.rho == 1 && paired.shift?.used == 15 && paired.shift?.extreme == 0)
     print("Lifting estimates, top sets, history bounds, local check-in pairing and role separation passed.")
 }
