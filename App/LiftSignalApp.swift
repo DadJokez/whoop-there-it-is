@@ -102,6 +102,9 @@ struct Dashboard: View {
             case .training:
                 DetailSheet("Last seven days") {
                     trainingCard
+                    if !model.showSampleData, let log = model.hevy?.log {
+                        WeeklySetsView(log: log, latestHealthLift: model.currentHealth?.lifts?.map(\.start).max())
+                    }
                     if let workout = training?.lastLift { lastLift(workout) }
                 }
             case .settings:
