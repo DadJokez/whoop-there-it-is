@@ -43,6 +43,10 @@ Hevy workouts shared to Apple Health are sufficient for the coverage check and a
 
 In Hevy, go to **Profile → Settings → Export & Import Data → Export Data → Export Workouts**. Save the CSV to Files, then tap **Settings → Import Hevy workout CSV** in Lift Signal. Import a fresh export to update sets and volume. An import replaces the previous export, and Settings shows its date. The app reads the CSV locally with no Hevy credentials.
 
+The private, backup-excluded log keeps exercise names, sets, reps, recorded load and optional set effort (RPE). Missing effort stays blank. Settings shows the count of nonempty RPE cells outside 1–10 or unreadable. If a set index is absent, sets keep their zero-based order within the exercise. Warm-ups stay in the detail and are excluded from working totals. Unknown types count as work. The widget keeps its existing summary fields only.
+
+Older imports retain their totals and show **Re-import for exercise detail**. A successful import replaces the previous library. The app never requires a Hevy account connection.
+
 ## How the metrics work
 
 Tap **Morning recovery** after refreshing for the overnight inputs, eligible history and point contributions. The dashboard and the separate audit share source checks, sleep grouping and effort selection. The audit never updates the score or widget. Linked effort stays optional and has no effect on recovery.
