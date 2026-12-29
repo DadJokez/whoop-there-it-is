@@ -2,11 +2,10 @@ name: CI
 
 # Runs the deterministic Swift checks. No HealthKit, no signing, no secrets.
 # The full iOS build (Scripts/build-ios.sh) needs Xcode 27 and stays a local step.
+# Runs on every pull request, docs-only ones included: `core-checks` is a
+# required status, and a check that never starts would block the merge forever.
 on:
   pull_request:
-    paths-ignore:
-      - "**.md"
-      - "Docs/**"
 
 permissions:
   contents: read
