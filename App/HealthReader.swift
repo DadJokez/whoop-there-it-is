@@ -12,19 +12,21 @@ final class HealthReader {
         let sleepDate: Date?
         let lifts: [TrainingSession]?
         let rowing: [TrainingSession]?
+        let morning: Morning
+        let activity: ActivityDay
     }
 
     private let store = HKHealthStore()
-    private let hrv = HKQuantityType(.heartRateVariabilitySDNN)
-    private let resting = HKQuantityType(.restingHeartRate)
-    private let sleep = HKCategoryType(.sleepAnalysis)
-    private let workout = HKObjectType.workoutType()
     private var observers: [HKObserverQuery] = []
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var types: [HKSampleType] {
-        var types: [HKSampleType] = [hrv, resting, sleep, workout]
+        var types: [HKSampleType] = [
+            HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.restingHeartRate),
+            HKCategoryType(.sleepAnalysis), HKObjectType.workoutType(), HKQuantityType(.heartRate),
+            HKQuantityType(.appleExerciseTime), HKQuantityType(.stepCount), HKQuantityType(.flightsClimbed)
+        ]
         if #available(iOS 18, *) { types.append(contentsOf: HealthRecords.effortTypes) }
         return types
     }
@@ -35,7 +37,10 @@ final class HealthReader {
 
     func observeChanges(onChange: @escaping @MainActor () async -> Void) {
         guard available, observers.isEmpty else { return }
-        for type in types {
+        // A new pulse or step sample is too frequent a trigger for a month of history.
+        // Foreground refresh, sleep, workouts and hourly exercise delivery cover these.
+        let frequent = [HKQuantityType(.heartRate), HKQuantityType(.stepCount), HKQuantityType(.flightsClimbed)]
+        for type in types where !frequent.contains(where: { $0 == type }) {
             let query = HKObserverQuery(sampleType: type, predicate: nil) { _, complete, error in
                 guard error == nil else { complete(); return }
                 Task { @MainActor in
@@ -52,44 +57,86 @@ final class HealthReader {
     }
 
     func read(now: Date, calendar: Calendar) async throws -> Readings {
+        try await DashboardQueries(store: store).read(now: now, calendar: calendar)
+    }
+}
+
+// Keep series expansion and scoring off the main actor. A fresh query context
+// isolates partial failures to this refresh and retains no samples afterward.
+private struct DashboardQueries {
+    let store: HKHealthStore
+
+    func read(now: Date, calendar: Calendar) async throws -> HealthReader.Readings {
         let today = calendar.startOfDay(for: now)
-        let from = calendar.date(byAdding: .day, value: -22, to: today) ?? today
-        let hrvs: [HKQuantitySample]? = try await samples(hrv, from: from, to: now)
-        let restingRates: [HKQuantitySample]? = try await samples(resting, from: from, to: now)
-        let sleeps: [HKCategorySample]? = try await samples(sleep, from: from, to: now)
-        let workouts: [HKWorkout]? = try await samples(workout, from: from, to: now)
-        let training = (workouts ?? []).filter { $0.startDate < now && $0.endDate <= now && $0.endDate > $0.startDate }
+        let from = calendar.date(byAdding: .day, value: -29, to: today)!
+        let period = [DateInterval(start: from, end: now)]
+        let day = [DateInterval(start: today, end: now)]
         var failures: [String] = []
-        if hrvs == nil { failures.append("HRV") }
-        if restingRates == nil { failures.append("resting heart rate") }
+        func measurements(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit,
+                          _ ranges: [DateInterval], _ name: String) async throws -> [VitalSample] {
+            do {
+                return try await HealthRecords.quantities(HKQuantityType(id), unit: unit, windows: ranges,
+                                                          watchOnly: true, store: store)
+            } catch {
+                try Task.checkCancellation()
+                if (error as? HKError)?.code == .errorDatabaseInaccessible { throw error }
+                failures.append(name)
+                return []
+            }
+        }
+        let bpm = HKUnit.count().unitDivided(by: .minute())
+        let sdnn = try await measurements(.heartRateVariabilitySDNN, .secondUnit(with: .milli), period, "HRV")
+        let resting = try await measurements(.restingHeartRate, bpm, period, "resting heart rate")
+        let sleeps: [HKCategorySample]? = try await samples(HKCategoryType(.sleepAnalysis), from: from, to: now)
+        let workouts: [HKWorkout]? = try await samples(HKObjectType.workoutType(), from: from, to: now)
         if sleeps == nil { failures.append("sleep") }
         if workouts == nil { failures.append("workouts") }
-        if failures.count == 4 { throw ReadError.unavailable }
-
         let sleepRecords = (sleeps ?? []).compactMap(HealthRecords.sleep)
-        let sleepWindows = WatchHistory.sleep(asleep: sleepRecords.filter { !$0.awake }.map(\.sample),
-                                         awake: sleepRecords.filter(\.awake).map(\.sample),
-                                         now: now, calendar: calendar)
-        let night = sleepWindows.main[today] ?? []
-        let days = WatchHistory.days(sdnn: (hrvs ?? []).map(HealthRecords.vital),
-                                     resting: (restingRates ?? []).map(HealthRecords.vital),
-                                     nights: sleepWindows.main, now: now, calendar: calendar)
-        // A failed sleep query must not switch a score to a different comparison mode.
+        let sleep = WatchHistory.sleep(asleep: sleepRecords.filter { !$0.awake }.map(\.sample),
+                                       awake: sleepRecords.filter(\.awake).map(\.sample), now: now, calendar: calendar)
+        let days = WatchHistory.days(sdnn: sdnn, resting: resting, nights: sleep.main, now: now, calendar: calendar)
         let assessment = sleeps == nil ? nil : RecoveryMath.assessment(days: days, now: now, calendar: calendar)
-        let strength = training.filter {
-            [.traditionalStrengthTraining, .functionalStrengthTraining].contains($0.workoutActivityType)
+        var seen = Set<UUID>()
+        let training = (workouts ?? []).filter {
+            $0.startDate < $0.endDate && $0.endDate <= now && seen.insert($0.uuid).inserted
         }
-        let links = try await HealthRecords.workouts(strength, store: store)
-        let lifts = strength.map {
+        // Query linked ratings for today's sessions and historical lifts only.
+        func isLift(_ row: HKWorkout) -> Bool {
+            [.traditionalStrengthTraining, .functionalStrengthTraining].contains(row.workoutActivityType)
+        }
+        let links = try await HealthRecords.workouts(training.filter { isLift($0) || $0.endDate > today }, store: store)
+        let timed = training.map { row in
+            TimedWorkout(workout: links.records[row.uuid] ?? HealthRecords.record(row), source: HealthRecords.source(row))
+        }
+        let lifts = training.filter(isLift).map {
             TrainingSession(title: "Strength Training", start: $0.startDate, end: $0.endDate, record: links.records[$0.uuid])
         }
         let rowing = training.filter { $0.workoutActivityType == .rowing }.map {
             TrainingSession(title: "Rowing", start: $0.startDate, end: $0.endDate, record: HealthRecords.record($0))
         }
-        return Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
-                        sleepMinutes: night.isEmpty ? nil : Int((SleepWindows.duration(night) / 60).rounded()),
-                        sleepDate: night.last?.end,
-                        lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing)
+        // Only query the sleeping windows and today's sessions. Historical daytime
+        // workout streams cannot change the morning and can be very large.
+        var windows = sleep.main.values.compactMap { spans -> DateInterval? in
+            guard let first = spans.first, let last = spans.last else { return nil }
+            return .init(start: first.start, end: last.end)
+        }
+        windows += timed.filter { $0.source != .manual && $0.workout.end > today }.map {
+            DateInterval(start: max(today, $0.workout.start), end: $0.workout.end)
+        }
+        let pulse = WatchPulse(try await measurements(.heartRate, bpm, windows, "heart rate"), now: now)
+        let exercise = try await measurements(.appleExerciseTime, .second(), day, "exercise time")
+        let steps = try await measurements(.stepCount, .count(), day, "steps")
+        let flights = try await measurements(.flightsClimbed, .count(), day, "flights")
+        try Task.checkCancellation()
+        if sleeps == nil && workouts == nil && sdnn.isEmpty && resting.isEmpty &&
+            exercise.isEmpty && steps.isEmpty && flights.isEmpty { throw ReadError.unavailable }
+        let morning = Morning.assess(sleep: sleep, sdnn: sdnn, pulse: pulse, now: now, calendar: calendar)
+        let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
+                                             flights: flights, pulse: pulse, now: now, calendar: calendar)
+        return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
+                                     sleepMinutes: morning.minutes, sleepDate: morning.wake,
+                                     lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
+                                     morning: morning, activity: activity)
     }
 
     private enum ReadError: Error { case unavailable }

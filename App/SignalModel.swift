@@ -9,6 +9,10 @@ final class SignalModel: ObservableObject {
     @Published private(set) var lastLiftRecord: WorkoutRecord?
     @Published private(set) var healthRequested = UserDefaults.standard.bool(forKey: "healthRequested")
     @Published private(set) var notice: String?
+    @Published private(set) var checkIns = CheckIns()
+    @Published private(set) var checkInIssue: String?
+    @Published private(set) var checkInFirst = UserDefaults.standard.bool(forKey: "checkInFirst")
+    @Published private var skippedDay: Date?
     @Published var importPresented = false
     @Published var showSampleData = false
 
@@ -27,6 +31,7 @@ final class SignalModel: ObservableObject {
         if let url = try? Self.hevyURL(), let data = try? Data(contentsOf: url) {
             hevy = try? JSONDecoder().decode(HevyLibrary.self, from: data)
         }
+        loadCheckIns()
     }
 
     func start() {
@@ -75,7 +80,7 @@ final class SignalModel: ObservableObject {
                 try HevyCSV.decode(Data(contentsOf: url))
             }.value
             let library = HevyLibrary(sessions: sessions, importedAt: .now)
-            try JSONEncoder().encode(library).write(to: Self.hevyURL(), options: [.atomic, .completeFileProtection])
+            try JSONEncoder().encode(library).writePrivate(to: Self.hevyURL())
             hevy = library
             // Coalesce a concurrent change. An import cannot refresh the age of a cached Health result.
             await refresh(healthChanged: true)
@@ -86,10 +91,86 @@ final class SignalModel: ObservableObject {
 
     func fileImportFailed(_ error: Error) { notice = error.localizedDescription }
 
+    func waitingForCheckIn(at date: Date) -> Bool {
+        let day = Calendar.current.startOfDay(for: date)
+        return checkInFirst && skippedDay != day && !checkIns.entries.contains { $0.day == day }
+    }
+
+    func setCheckInFirst(_ enabled: Bool) {
+        checkInFirst = enabled
+        skippedDay = nil
+        UserDefaults.standard.set(enabled, forKey: "checkInFirst")
+        updateVisibility()
+    }
+
+    func skipToday() {
+        skippedDay = Calendar.current.startOfDay(for: .now)
+        updateVisibility()
+    }
+
+    func recordFeeling(_ value: Int) {
+        guard !showSampleData, !working, (1...5).contains(value) else { return }
+        do {
+            // Read before writing. A protected file may have been unavailable at launch.
+            var log = try Self.readCheckIns()
+            log.record(value, snapshot: snapshot, now: .now, calendar: .current)
+            try JSONEncoder().encode(log).writePrivate(to: Self.checkInURL())
+            checkIns = log
+            checkInIssue = nil
+            updateVisibility()
+        } catch {
+            checkInIssue = "Couldn’t save your check-in. Unlock your iPhone and try again."
+        }
+    }
+
+    func deleteCheckIns() {
+        do {
+            try FileManager.default.removeItem(at: Self.checkInURL())
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            // There is nothing left to remove.
+        } catch {
+            checkInIssue = "Couldn’t remove check-ins. Please try again."
+            return
+        }
+        checkIns = CheckIns()
+        checkInIssue = nil
+        updateVisibility()
+    }
+
+    private static func checkInURL() throws -> URL {
+        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                    appropriateFor: nil, create: true).appendingPathComponent("check-ins-v1.json")
+    }
+
+    private static func readCheckIns() throws -> CheckIns {
+        do {
+            return try JSONDecoder().decode(CheckIns.self, from: Data(contentsOf: checkInURL()))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return CheckIns()
+        }
+    }
+
+    private func loadCheckIns() {
+        do {
+            checkIns = try Self.readCheckIns()
+            checkInIssue = nil
+        } catch {
+            checkInIssue = "Couldn’t open saved check-ins. Unlock your iPhone and refresh."
+        }
+    }
+
+    private func updateVisibility() {
+        guard var next = snapshot, next.currentDay(asOf: .now) != nil else { return }
+        next.today?.hideRecovery = waitingForCheckIn(at: .now)
+        // Changing the display must never advance the last successful Health read.
+        saveSnapshot(next)
+    }
+
     private func loadLatest() async {
         working = true
         defer { working = false }
         let now = Date.now
+        if checkInIssue != nil { loadCheckIns() }
         if healthRequested {
             do {
                 guard health.available else { throw CocoaError(.fileReadUnknown) }
@@ -115,9 +196,20 @@ final class SignalModel: ObservableObject {
                                          hevy: hevy?.sessions ?? [], importDate: hevy?.importedAt,
                                          now: now, calendar: .current)
         lastLiftRecord = result.lastRecord
+        let today = health.map {
+            TodaySignal(day: Calendar.current.startOfDay(for: now), recovery: $0.morning.score,
+                        reason: $0.morning.reason, watchMinutes: $0.activity.watchMinutes,
+                        recordedMinutes: $0.activity.recordedMinutes,
+                        partial: !$0.failedQueries.isEmpty || $0.activity.unplacedExercise,
+                        hideRecovery: waitingForCheckIn(at: now))
+        }
         let next = SignalSnapshot(trainingUpdatedAt: now, healthUpdatedAt: health == nil ? nil : now,
                                   recovery: health?.recovery, sleepMinutes: health?.sleepMinutes,
-                                  sleepDate: health?.sleepDate, training: result.totals)
+                                  sleepDate: health?.sleepDate, training: result.totals, today: today)
+        saveSnapshot(next)
+    }
+
+    private func saveSnapshot(_ next: SignalSnapshot) {
         snapshot = next
         do {
             try SnapshotStore.save(next)

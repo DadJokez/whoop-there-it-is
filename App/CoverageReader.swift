@@ -43,45 +43,37 @@ actor CoverageReader {
             try Task.checkCancellation()
             guard let type = types[metric] else { continue }
             do {
-                var observations: [CoverageSample] = []
-                var seen = Set<UUID>()
-                var cursor = padding
-                var awake: [CoverageSample] = []
-                var vitals: [VitalSample] = []
-                repeat {
-                    try Task.checkCancellation()
-                    // A month of frequent pulse samples can be hundreds of thousands of objects.
-                    let end = metric == .pulse ? min(now, cursor.addingTimeInterval(2 * 86400)) : now
-                    let predicate = HKQuery.predicateForSamples(withStart: cursor, end: end)
-                    cursor = end
-                    let descriptor = HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: predicate)],
-                                                             sortDescriptors: [])
-                    let records = try await descriptor.result(for: store)
-                    var series: [UUID: HKQuantitySample] = [:]
-                    for sample in records where seen.insert(sample.uuid).inserted {
-                        if let category = sample as? HKCategorySample {
-                            guard let sleep = HealthRecords.sleep(category) else {
-                                input.otherSleepEnds.append(category.endDate)
-                                continue
-                            }
-                            if sleep.awake { awake.append(sleep.sample) }
-                            else { observations.append(sleep.sample) }
-                        } else if (metric == .sdnn || metric == .resting), let quantity = sample as? HKQuantitySample {
-                            let vital = HealthRecords.vital(quantity)
-                            if vital.observation.source.isWatch { vitals.append(vital) }
-                            else { observations.append(vital.observation) }
-                        } else if metric == .pulse, let quantity = sample as? HKQuantitySample, quantity.count > 1 {
-                            series[quantity.uuid] = quantity
-                        } else {
-                            observations.append(CoverageSample(start: sample.startDate, end: sample.endDate,
-                                                               source: HealthRecords.source(sample)))
-                        }
+                if let quantity = type as? HKQuantityType, [.pulse, .sdnn, .resting].contains(metric) {
+                    let unit: HKUnit = metric == .sdnn ? .secondUnit(with: .milli) : .count().unitDivided(by: .minute())
+                    let readings = try await HealthRecords.quantities(quantity, unit: unit,
+                        windows: [DateInterval(start: padding, end: now)], watchOnly: false, store: store)
+                    if metric == .pulse {
+                        input.samples[metric] = readings.map(\.observation)
+                    } else {
+                        let other = readings.filter { !$0.observation.source.isWatch }
+                        input.samples[metric] = (other + WatchHistory.distinct(readings, now: now)).map(\.observation)
                     }
-                    if !series.isEmpty { observations += try await pulseSeries(series) }
-                } while cursor < now
-                if metric == .sleep { input.awake = awake }
-                observations += WatchHistory.distinct(vitals, now: now).map(\.observation)
-                input.samples[metric] = observations
+                    continue
+                }
+                let predicate = HKQuery.predicateForSamples(withStart: padding, end: now)
+                let descriptor = HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: predicate)],
+                                                         sortDescriptors: [])
+                let records = try await descriptor.result(for: store)
+                var seen = Set<UUID>()
+                for sample in records where seen.insert(sample.uuid).inserted {
+                    if let category = sample as? HKCategorySample {
+                        guard let sleep = HealthRecords.sleep(category) else {
+                            input.otherSleepEnds.append(category.endDate)
+                            continue
+                        }
+                        if sleep.awake { input.awake.append(sleep.sample) }
+                        else { input.samples[metric, default: []].append(sleep.sample) }
+                    } else {
+                        let observation = CoverageSample(start: sample.startDate, end: sample.endDate,
+                                                         source: HealthRecords.source(sample))
+                        input.samples[metric, default: []].append(observation)
+                    }
+                }
             } catch { input.unavailable[metric] = try Self.failure(error) }
         }
 
@@ -98,33 +90,12 @@ actor CoverageReader {
         return CoverageMath.report(input, now: now, calendar: calendar)
     }
 
-    enum ReadError: Error { case unavailable, locked, incompleteSeries }
+    enum ReadError: Error { case unavailable, locked }
 
     private static func failure(_ error: Error) throws -> String {
         try Task.checkCancellation()
         if (error as? HKError)?.code == .errorDatabaseInaccessible { throw ReadError.locked }
-        if case ReadError.incompleteSeries = error { return "Couldn’t read every pulse interval. Refresh to retry." }
+        if case HealthRecords.QuantityError.incompleteSeries = error { return "Couldn’t read every measurement. Refresh to retry." }
         return "Query failed"
-    }
-
-    // A quantity sample may be a container. Use each actual observation's time, never
-    // its parent's duration, and keep the generating source attached to every entry.
-    private func pulseSeries(_ parents: [UUID: HKQuantitySample]) async throws -> [CoverageSample] {
-        let filter = HKQuery.predicateForObjects(with: Set(parents.keys))
-        let descriptor = HKQuantitySeriesSampleQueryDescriptor(
-            predicate: .quantitySample(type: HKQuantityType(.heartRate), predicate: filter),
-            options: [.includeSample, .orderByQuantitySampleStartDate])
-        var readings: [CoverageSample] = []
-        var remaining = parents.mapValues(\.count)
-        let sources = parents.mapValues { HealthRecords.source($0) }
-        for try await entry in descriptor.results(for: store) {
-            try Task.checkCancellation()
-            guard let id = entry.sample?.uuid, let source = sources[id] else { throw ReadError.incompleteSeries }
-            remaining[id]? -= 1
-            readings.append(CoverageSample(start: entry.dateInterval.start, end: entry.dateInterval.end,
-                                            source: source, fromSeries: true))
-        }
-        guard remaining.values.allSatisfy({ $0 == 0 }) else { throw ReadError.incompleteSeries }
-        return readings
     }
 }

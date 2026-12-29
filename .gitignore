@@ -18,4 +18,5 @@ Exports/
 *.log
 widget-snapshot-*.json
 hevy-summary-*.json
+check-ins-*.json
 /work/
