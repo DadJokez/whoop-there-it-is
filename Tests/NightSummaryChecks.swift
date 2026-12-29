@@ -37,6 +37,12 @@ func checkNightSummaries(now: Date, calendar: Calendar) {
     let night = seven.hrv[.sdnn]!
     precondition(night.samples == [80, 20] && night.spanMinutes == 15 && night.medianMs == 50)
     precondition(abs(night.lnValue! - 3.6888794541139363) < 1e-12) // ln(40)
+    let odd = HRVNight(samples: [80, 20, 50], spanMinutes: 15, minutes: 180)
+    precondition(odd.medianMs == 50 && abs(odd.lnValue! - 3.912023005428146) < 1e-12)
+    for invalid in [0.0, -1, .nan, .infinity] {
+        let unqualified = HRVNight(samples: [invalid, 30, 40], spanMinutes: 15, minutes: 180)
+        precondition(unqualified.lnValue == nil && unqualified.medianMs == nil)
+    }
     let prior = (1...14).map { offset in
         NightSummary(wakeDate: calendar.date(byAdding: .day, value: -offset, to: day)!,
                      wake: nil, minutes: 180, otherMinutes: 0,
@@ -45,6 +51,17 @@ func checkNightSummaries(now: Date, calendar: Calendar) {
     }
     let v1 = Morning.assess(current: seven, prior: prior)
     precondition(v1.hrv.value == 50 && v1.hrv.points == 0 && v1.score == 50)
+    func extra(_ offset: Int) -> NightSummary {
+        NightSummary(wakeDate: calendar.date(byAdding: .day, value: offset, to: day)!,
+                     wake: nil, minutes: 180, otherMinutes: 0,
+                     hrv: [.sdnn: HRVNight(samples: [90, 90], spanMinutes: 15, minutes: 180)],
+                     pulse: seven.pulse, pulseOdd: nil, pulseEven: nil)
+    }
+    let contaminated = Morning.assess(current: seven, prior: prior + [extra(0), extra(1)])
+    precondition(contaminated.hrv.nights == 14 && contaminated.pulse.nights == 14)
+    let overlong = Morning.assess(current: seven, prior: prior + (-29 ... -15).map(extra))
+    precondition(overlong.hrv.nights == 28 && overlong.pulse.nights == 28)
+    precondition(abs(overlong.hrv.usual! - 67.08203932499) < 1e-8)
     for ineligible in [HRVNight(samples: [40, 60], spanMinutes: 15, minutes: 179),
                        HRVNight(samples: [40, 60], spanMinutes: 14, minutes: 180),
                        HRVNight(samples: [40], spanMinutes: 15, minutes: 180)] {
