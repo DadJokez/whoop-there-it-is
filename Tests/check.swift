@@ -14,6 +14,7 @@ struct Check {
         checkMorning(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         try checkCardio(now: now, calendar: calendar)
+        checkRatedWeek()
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)

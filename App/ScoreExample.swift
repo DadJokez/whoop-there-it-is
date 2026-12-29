@@ -6,6 +6,7 @@ struct ScoreExample {
     let morning: Morning
     let activity: ActivityDay
     let cardio: CardioLoad.Report
+    let ratedWeek: RatedWeek
 
     init() {
         let calendar = Calendar.current
@@ -39,6 +40,12 @@ struct ScoreExample {
             pulse.append(point(start.addingTimeInterval(Double(minute * 60)), minute >= 52 ? 142 : 106))
         }
         let heart = WatchPulse(pulse, now: now)
+        let earlier = [34, 27, 20, 13, 6, 3].map { offset -> WorkoutRecord in
+            let time = calendar.date(byAdding: .day, value: -offset, to: start)!
+            return WorkoutRecord(start: time, end: time.addingTimeInterval(45 * 60),
+                                 activity: "Strength", recorder: "Watch", ratings: offset == 6 ? [] : [8])
+        }
+        ratedWeek = RatedWeek(workouts: workouts + earlier, now: now, calendar: calendar)
         let cardioSessions = workouts.compactMap {
             CardioLoad.Session(TimedWorkout(workout: $0, source: .ultra), pulse: pulse, now: now)
         }

@@ -15,6 +15,7 @@ final class HealthReader {
         let morning: Morning
         let activity: ActivityDay
         let cardio: CardioLoad.Report?
+        let ratedWeek: RatedWeek?
     }
 
     private let store = HKHealthStore()
@@ -96,7 +97,8 @@ private struct DashboardQueries {
         let sdnn = try await measurements(.heartRateVariabilitySDNN, .secondUnit(with: .milli), period, "HRV")
         let resting = try await measurements(.restingHeartRate, bpm, period, "resting heart rate")
         let sleeps: [HKCategorySample]? = try await samples(HKCategoryType(.sleepAnalysis), from: from, to: now)
-        let workouts: [HKWorkout]? = try await samples(HKObjectType.workoutType(), from: from, to: now)
+        let effortStart = RatedWeek.start(now: now, calendar: calendar)
+        let workouts: [HKWorkout]? = try await samples(HKObjectType.workoutType(), from: effortStart, to: now)
         if sleeps == nil { failures.append("sleep") }
         if workouts == nil { failures.append("workouts") }
         let sleepRecords = (sleeps ?? []).compactMap(HealthRecords.sleep)
@@ -105,14 +107,17 @@ private struct DashboardQueries {
         let days = WatchHistory.days(sdnn: sdnn, resting: resting, nights: sleep.main, now: now, calendar: calendar)
         let assessment = sleeps == nil ? nil : RecoveryMath.assessment(days: days, now: now, calendar: calendar)
         var seen = Set<UUID>()
-        let training = (workouts ?? []).filter {
-            $0.startDate < $0.endDate && $0.endDate <= now && seen.insert($0.uuid).inserted
+        let history = (workouts ?? []).filter {
+            $0.startDate < $0.endDate && $0.endDate >= effortStart && $0.endDate <= now && seen.insert($0.uuid).inserted
         }
-        // Query linked ratings for today's sessions and historical lifts only.
+        // The longer rating window must not extend the dashboard's existing workout range.
+        let training = history.filter { $0.endDate >= from }
         func isLift(_ row: HKWorkout) -> Bool {
             [.traditionalStrengthTraining, .functionalStrengthTraining].contains(row.workoutActivityType)
         }
-        let links = try await HealthRecords.workouts(training.filter { isLift($0) || $0.endDate > today }, store: store)
+        let links = try await HealthRecords.workouts(history, store: store)
+        let rated = workouts == nil ? nil : RatedWeek(workouts: history.compactMap { links.records[$0.uuid] },
+                                                     now: now, calendar: calendar)
         let timed = training.map { row in
             TimedWorkout(workout: links.records[row.uuid] ?? HealthRecords.record(row), source: HealthRecords.source(row))
         }
@@ -153,7 +158,7 @@ private struct DashboardQueries {
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, activity: activity, cardio: cardio)
+                                     morning: morning, activity: activity, cardio: cardio, ratedWeek: rated)
     }
 
     private enum ReadError: Error { case unavailable }
