@@ -1,0 +1,82 @@
+import SwiftUI
+
+struct CheckInView: View {
+    @ObservedObject var model: SignalModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmDelete = false
+
+    private var entries: [CheckIn] { model.checkIns.recent(now: .now, calendar: .current) }
+    private var current: Int? { entries.first { Calendar.current.isDateInToday($0.day) }?.feeling }
+    private let options = ["Drained", "Below usual", "About usual", "Good", "Great"]
+
+    var body: some View {
+        DetailSheet("Check-in") {
+            Text("How did you feel when you woke up?").font(.title2.bold())
+            Text("Optional. Choose once per day or edit today’s answer. This never changes your score.")
+                .font(.subheadline).foregroundStyle(SignalStyle.muted)
+            if let issue = model.checkInIssue {
+                Text(issue).foregroundStyle(SignalStyle.amber)
+            }
+            VStack(spacing: 0) {
+                ForEach(1...5, id: \.self) { value in
+                    Button {
+                        model.recordFeeling(value)
+                        if model.checkInIssue == nil { dismiss() }
+                    } label: {
+                        HStack(spacing: 15) {
+                            Text("\(value)").font(.headline).foregroundStyle(SignalStyle.green)
+                            Text(options[value - 1])
+                            Spacer()
+                            Image(systemName: current == value ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(current == value ? SignalStyle.green : SignalStyle.muted)
+                        }
+                        .frame(minHeight: 51).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(model.working)
+                    .accessibilityAddTraits(current == value ? .isSelected : [])
+                    if value != 5 { Divider() }
+                }
+            }
+            .padding(.horizontal, 16).background(SignalStyle.panel, in: RoundedRectangle(cornerRadius: 18))
+            if model.working { ProgressView("Updating readings…") }
+            if model.waitingForCheckIn(at: .now) {
+                Button("Skip today and show recovery") { model.skipToday(); dismiss() }.frame(minHeight: 44)
+            }
+            if !entries.isEmpty {
+                Divider()
+                Text("Last 28 days").font(.headline)
+                let available = entries.compactMap(\.morning).count
+                let paired = CheckIns.compare(entries, range: 1...5).count
+                Text("\(entries.count) check-ins · \(available) with morning recovery · \(paired) with both scores")
+                if paired > 0 {
+                    Text("Average scores on the same dates").font(.subheadline.bold())
+                    comparison("Low · 1–2", range: 1...2)
+                    comparison("Usual · 3", range: 3...3)
+                    comparison("Good · 4–5", range: 4...5)
+                }
+                Text("We save the scores available at check-in. Later syncs and edits leave those scores alone. A few days or seeing the score first can skew the comparison.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+            }
+            Text("Check-ins stay on this iPhone, outside Health and the widget. You can hide recovery before checking in from Settings.")
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
+            if !model.checkIns.entries.isEmpty || model.checkInIssue != nil {
+                Button("Delete all check-ins", role: .destructive) { confirmDelete = true }.frame(minHeight: 44)
+                    .confirmationDialog("Remove all check-ins from this iPhone?", isPresented: $confirmDelete,
+                                        titleVisibility: .visible) {
+                        Button("Delete all check-ins", role: .destructive) { model.deleteCheckIns() }
+                    }
+            }
+        }
+    }
+
+    @ViewBuilder private func comparison(_ title: String, range: ClosedRange<Int>) -> some View {
+        let result = CheckIns.compare(entries, range: range)
+        if let new = result.morning, let old = result.original {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title + " · \(result.count) " + (result.count == 1 ? "day" : "days")).font(.subheadline.bold())
+                Text("Morning \(new)   Original \(old)").font(.subheadline.monospacedDigit())
+            }
+        }
+    }
+}

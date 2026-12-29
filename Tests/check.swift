@@ -13,6 +13,7 @@ struct Check {
         checkIntervals()
         checkMorning(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
+        checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let history = (1...21).map {

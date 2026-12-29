@@ -3,6 +3,11 @@ import Foundation
 func checkCheckIns(now: Date, calendar: Calendar) throws {
     let today = calendar.startOfDay(for: now)
     let snapshot = SignalSnapshot.preview(now: now, calendar: calendar)
+    let sample = ScoreExample.shared
+    precondition(sample.morning.score == snapshot.today?.recovery && sample.morning.minutes == snapshot.sleepMinutes)
+    precondition(sample.activity.watchMinutes == snapshot.today?.watchMinutes)
+    precondition(sample.activity.recordedMinutes == snapshot.today?.recordedMinutes)
+    precondition(sample.activity.reportedLoad == 556 && sample.activity.sessions.last?.workout.rating == 8)
     var log = CheckIns()
     log.record(0, snapshot: snapshot, now: now, calendar: calendar)
     log.record(6, snapshot: snapshot, now: now, calendar: calendar)

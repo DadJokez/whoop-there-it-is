@@ -14,7 +14,10 @@ extension HealthRecords {
             var start = range.start
             while start < range.end {
                 try Task.checkCancellation()
-                let end = min(start.addingTimeInterval(2 * 86400), range.end)
+                // Bound memory for high-frequency workout streams. Sparse
+                // measures such as SDNN need only one query for the month.
+                let end = type == HKQuantityType(.heartRate)
+                    ? min(start.addingTimeInterval(2 * 86400), range.end) : range.end
                 let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
                 let query = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: predicate)],
                                                     sortDescriptors: [])

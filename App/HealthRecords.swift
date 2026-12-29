@@ -119,7 +119,9 @@ enum HealthRecords {
         }
         return WorkoutRecord(start: workout.startDate, end: workout.endDate,
                              activity: name(workout.workoutActivityType), recorder: recorder, pauses: gaps,
-                             zoneSeconds: zoneSeconds)
+                             zoneSeconds: zoneSeconds,
+                             isStrength: [.traditionalStrengthTraining, .functionalStrengthTraining]
+                                .contains(workout.workoutActivityType))
     }
 
     private static func name(_ type: HKWorkoutActivityType) -> String {

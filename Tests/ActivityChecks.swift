@@ -60,3 +60,58 @@ func checkActivity(now: Date, calendar: Calendar) {
     precondition(read([lift, prior[0]] + prior).sessions[0].usualMinutes == nil)
     print("Watch time, other recorders, exercise placement, daily movement and separate reported effort passed.")
 }
+
+// A separate model of one second at a time catches overcounting across
+// shifted starts, pauses, exact copies and overlapping recorders.
+func checkActivityIntervals(calendar: Calendar) {
+    var seed: UInt64 = 2087
+    func draw(_ limit: Int) -> Int {
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        return Int((seed >> 16) % UInt64(limit))
+    }
+    let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_780_365_600))
+    func date(_ second: Int) -> Date { midnight.addingTimeInterval(Double(second)) }
+    let now = date(1800)
+    let other = CoverageSource(label: "Recorder", isWatch: false)
+    let sources: [CoverageSource] = [.ultra, .manual, other]
+    for _ in 0..<512 {
+        var workouts: [TimedWorkout] = [], exercise: [VitalSample] = []
+        var all = Set<Int>(), watch = Set<Int>(), movement = Set<Int>()
+        for _ in 0..<draw(8) {
+            let start = draw(1650) - 90, end = start + 10 + draw(220)
+            let pause = start + draw(end - start - 1), resume = min(end, pause + draw(80))
+            let source = sources[draw(3)]
+            let row = WorkoutRecord(start: date(start), end: date(end), activity: "Other", recorder: "App",
+                                    pauses: [DateInterval(start: date(pause), end: date(resume))])
+            workouts.append(.init(workout: row, source: source))
+            if source == .manual { continue }
+            for t in start..<end where t >= 0 && !(pause..<resume).contains(t) {
+                all.insert(t)
+                if source.isWatch { watch.insert(t) }
+            }
+        }
+        for i in 0..<draw(24) {
+            let start = i * 62 + draw(30) - 16, end = start + 1 + draw(160)
+            let source = sources[draw(3)]
+            let point = CoverageSample(start: date(start), end: date(end), source: source)
+            exercise.append(VitalSample(observation: point, value: Double(end - start)))
+            if source.isWatch { movement.formUnion((start..<end).filter { $0 >= 0 }) }
+        }
+        let day = ActivityDay.calculate(workouts: Array(workouts.reversed()) + workouts,
+                                        exercise: exercise + exercise, steps: [], flights: [],
+                                        pulse: WatchPulse([], now: now), now: now, calendar: calendar)
+        precondition(day.watchWorkoutSeconds == Double(watch.count))
+        precondition(day.watchSeconds == Double(watch.union(movement).count))
+        precondition(day.additionalWorkoutSeconds == Double(all.subtracting(watch).count))
+        precondition((day.outsideSeconds ?? 0) == Double(movement.subtracting(all).count))
+    }
+    for (month, day, hours) in [(3, 8, 23), (11, 1, 25)] {
+        let start = calendar.date(from: DateComponents(year: 2026, month: month, day: day))!
+        let finish = calendar.date(byAdding: .day, value: 1, to: start)!.addingTimeInterval(-1)
+        let row = WorkoutRecord(start: start.addingTimeInterval(-20), end: finish, activity: "Test", recorder: "Watch")
+        let actual = ActivityDay.calculate(workouts: [.init(workout: row, source: .ultra)], exercise: [], steps: [],
+                                           flights: [], pulse: WatchPulse([], now: finish), now: finish, calendar: calendar)
+        precondition(actual.watchSeconds == Double(hours * 3600 - 1))
+    }
+    print("Daily time matched an independent second-by-second reference in 512 scenarios and both DST transitions.")
+}

@@ -196,11 +196,13 @@ final class SignalModel: ObservableObject {
                                          hevy: hevy?.sessions ?? [], importDate: hevy?.importedAt,
                                          now: now, calendar: .current)
         lastLiftRecord = result.lastRecord
-        let today = health.map {
-            TodaySignal(day: Calendar.current.startOfDay(for: now), recovery: $0.morning.score,
-                        reason: $0.morning.reason, watchMinutes: $0.activity.watchMinutes,
-                        recordedMinutes: $0.activity.recordedMinutes,
-                        partial: !$0.failedQueries.isEmpty || $0.activity.unplacedExercise,
+        let today = health.map { readings in
+            let missing = readings.failedQueries.first { ["sleep", "HRV", "heart rate"].contains($0) }
+            return TodaySignal(day: Calendar.current.startOfDay(for: now), recovery: readings.morning.score,
+                        reason: missing.map { "Couldn’t refresh " + $0 } ?? readings.morning.reason,
+                        watchMinutes: readings.activity.watchMinutes,
+                        recordedMinutes: readings.activity.recordedMinutes,
+                        partial: !readings.failedQueries.isEmpty || readings.activity.unplacedExercise,
                         hideRecovery: waitingForCheckIn(at: now))
         }
         let next = SignalSnapshot(trainingUpdatedAt: now, healthUpdatedAt: health == nil ? nil : now,
