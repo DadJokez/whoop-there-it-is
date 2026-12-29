@@ -11,14 +11,14 @@ struct HRVNight {
         self.samples = samples
         self.spanMinutes = spanMinutes
         eligible = (minutes ?? 0) >= Morning.minimumMinutes && samples.count >= 2 && spanMinutes >= 15
-            && samples.allSatisfy { $0.isFinite && $0 > 0 }
     }
 
     var medianMs: Double? { eligible ? RecoveryMath.median(samples) : nil }
 
     var lnValue: Double? {
         guard eligible else { return nil }
-        let logs = samples.map(log).sorted()
+        let logs = samples.filter { $0.isFinite && $0 > 0 }.map(log).sorted()
+        guard !logs.isEmpty else { return nil }
         return (logs[(logs.count - 1) / 2] + logs[logs.count / 2]) / 2
     }
 }

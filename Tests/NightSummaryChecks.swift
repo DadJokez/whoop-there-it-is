@@ -39,9 +39,27 @@ func checkNightSummaries(now: Date, calendar: Calendar) {
     precondition(abs(night.lnValue! - 3.6888794541139363) < 1e-12) // ln(40)
     let odd = HRVNight(samples: [80, 20, 50], spanMinutes: 15, minutes: 180)
     precondition(odd.medianMs == 50 && abs(odd.lnValue! - 3.912023005428146) < 1e-12)
-    for invalid in [0.0, -1, .nan, .infinity] {
-        let unqualified = HRVNight(samples: [invalid, 30, 40], spanMinutes: 15, minutes: 180)
-        precondition(unqualified.lnValue == nil && unqualified.medianMs == nil)
+    let sleep = SleepWindows(asleep: [.init(start: day, duration: 10800)], awake: [], calendar: calendar)
+    for invalid in [0.0, -1, .nan, .infinity, -.infinity] {
+        let mixed = HRVNight(samples: [invalid, 30, 40], spanMinutes: 15, minutes: 180)
+        precondition(mixed.medianMs == 35 && abs(mixed.lnValue! - 3.545038417888046) < 1e-12)
+        let empty = HRVNight(samples: [invalid, 0], spanMinutes: 15, minutes: 180)
+        precondition(empty.medianMs == nil && empty.lnValue == nil)
+        // Both raw paths discard invalid samples before counting or measuring the span.
+        let readings = [sample(day, invalid), sample(day.addingTimeInterval(60), 30),
+                        sample(day.addingTimeInterval(960), 40)]
+        for count in 2...3 {
+            let sdnn = Array(readings.prefix(count))
+            let expected = MorningOracle.assess(sleep: sleep, sdnn: sdnn, pulse: OracleWatchPulse([], now: now),
+                                                now: now, calendar: calendar)
+            let summary = NightSummary.build(dates: [day], sleep: sleep, sdnn: sdnn,
+                                             pulse: WatchPulse([], now: now), now: now)[0]
+            precondition(expected.sdnnCount == count - 1 && expected.sdnnSpan == (count == 3 ? 15 : 0))
+            precondition(expected.hrv.value == (count == 3 ? 35 : nil))
+            assertParity(Morning.assess(current: summary, prior: []), expected)
+            assertParity(Morning.assess(sleep: sleep, sdnn: sdnn, pulse: WatchPulse([], now: now),
+                                        now: now, calendar: calendar), expected)
+        }
     }
     let prior = (1...14).map { offset in
         NightSummary(wakeDate: calendar.date(byAdding: .day, value: -offset, to: day)!,
@@ -49,8 +67,9 @@ func checkNightSummaries(now: Date, calendar: Calendar) {
                      hrv: [.sdnn: HRVNight(samples: [50, 50], spanMinutes: 15, minutes: 180)],
                      pulse: seven.pulse, pulseOdd: nil, pulseEven: nil)
     }
-    let v1 = Morning.assess(current: seven, prior: prior)
-    precondition(v1.hrv.value == 50 && v1.hrv.points == 0 && v1.score == 50)
+    // Even-count v1 regression: [80, 20] must compare as 50 ms, not exp(median(ln)) = 40 ms.
+    let rawMedianV1 = Morning.assess(current: seven, prior: prior)
+    precondition(rawMedianV1.hrv.value == 50 && rawMedianV1.hrv.points == 0 && rawMedianV1.score == 50)
     func extra(_ offset: Int) -> NightSummary {
         NightSummary(wakeDate: calendar.date(byAdding: .day, value: offset, to: day)!,
                      wake: nil, minutes: 180, otherMinutes: 0,
