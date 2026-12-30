@@ -25,7 +25,7 @@ Work through every item. Cite `file:line` for each finding.
 - Nothing "improved" beyond the spec. A deviation is a finding even when it looks better, unless the PR flags it under "Spec questions or deviations".
 
 **Tests that test**
-- For each acceptance criterion, name the test that proves it. A criterion with no test is a blocker.
+- For each acceptance criterion, name the test that proves it. A criterion with no test is a blocker. The exception is a criterion that explicitly needs a physical iPhone or Watch: when the PR lists it under "Device checks still needed", record it under "Not verifiable here" and do not block on it. Judge for yourself that the criterion really needs a device; the PR saying so is not enough.
 - Mutation check: for each key constant and operator, would some test fail if it changed? If not, say which mutation survives.
 - Reject tests that restate the implementation, fixtures reverse-engineered from the output, assertions weakened from existing tests, and deleted or skipped tests without a stated reason.
 - Deterministic fixtures only. No system random generator, no wall-clock dependence, no real health values.
@@ -87,19 +87,18 @@ Omit empty sections except "Checked and held". Keep it short enough to act on.
 
 ## 6. Labels
 
-Set labels with `gh pr edit` after posting the review.
+Set labels with `gh pr edit` after posting the review. A separate job with no model in it then publishes the `Claude verdict` commit status. It is green only when the first line of your review on this commit is exactly `**Verdict: PASS**`, `core-checks` is green, and neither `needs-codex` nor `needs-rob` is present. The engineer may merge its own pull request once that status and `core-checks` are green, so a PASS is a merge decision. Give it only when you would merge.
 
-- **PASS** (no blockers, `core-checks` is `success` or legitimately skipped, no protected paths): add `review-passed`, remove `needs-codex`.
-- **CHANGES REQUESTED** (any blocker): add `needs-codex`, remove `review-passed`.
-- **NEEDS ROB**: add `needs-rob`, remove `review-passed`. Use it when the change touches a protected path (§7), changes user-facing copy that the issue reserves for Rob, deviates from the spec on purpose, or the issue itself carries `needs-rob`.
-- `core-checks` pending is never a PASS. Missing is acceptable only when every changed file is Markdown or under `Docs/`, since CI skips those. Otherwise give the findings and say the checks have not reported.
+- **PASS** (no blockers, `core-checks` is `success`, no protected paths): add `review-passed`.
+- **CHANGES REQUESTED** (any blocker): add `needs-codex`.
+- **NEEDS ROB**: add `needs-rob`. Use it when the change touches a protected path (§7), changes user-facing copy that the issue reserves for Rob, deviates from the spec on purpose, or the issue itself carries `needs-rob`.
+- `core-checks` pending or missing is never a PASS. It runs on every pull request, so a missing result means something is wrong. Give the findings and say the checks have not reported.
 
 ```
 gh pr edit <n> --add-label needs-codex
-gh pr edit <n> --remove-label review-passed
 ```
 
-Never remove `needs-rob`. Only Rob does.
+Both outcome labels are cleared automatically before each review starts, so you only ever add one. Never remove `needs-rob`. Only Rob does.
 
 ## 7. Protected paths
 
