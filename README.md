@@ -32,6 +32,10 @@ Hevy workouts shared to Apple Health are sufficient for the coverage check and a
 
 In Hevy, go to **Profile → Settings → Export & Import Data → Export Data → Export Workouts**. Save the CSV to Files, then tap **Import Hevy workout CSV** in Lift Signal. Import a fresh export to update sets and volume. An import replaces the previous export, and the dashboard shows its date. The app reads the CSV locally with no Hevy credentials.
 
+The private, backup-excluded log keeps exercise names, sets, reps, recorded load and optional set effort (RPE). Missing effort stays blank. The import notice counts nonempty RPE cells that are unreadable or outside 1–10. If a set index is absent, sets keep their zero-based order within the exercise. Warm-ups stay in the detail and are excluded from working totals. Unknown types count as work. The widget keeps its existing summary fields only.
+
+Older imports retain their totals and show **Re-import for exercise detail**. A successful import replaces the previous library. The app never requires a Hevy account connection.
+
 ## How the metrics work
 
 Open **How recovery works** after a successful refresh for the HRV window, eligible history and point contributions. The dashboard and the separate audit share source checks, sleep grouping and effort selection. The audit never updates the score or widget. Linked effort stays optional and has no effect on recovery.
@@ -44,7 +48,7 @@ Open **How recovery works** after a successful refresh for the HRV window, eligi
 | Sets and volume | Only imported Hevy sessions contribute sets and volume. Work sets exclude warm-ups and include bodyweight sets with reps. Volume sums recorded positive external weight times reps and is displayed in pounds. The dashboard displays how many sessions are covered by the import. |
 | Rowing | Minutes from rowing workouts recorded in Apple Health. A resistance exercise such as a cable row still counts as lifting. |
 
-Recovery is a personal wellness estimate. Lifting volume is a training-log total and doesn't measure proximity to failure or compare effort across exercises. Health data and Hevy summaries stay on the phone. The app shares the latest display summary locally with its widget.
+Recovery is a personal wellness estimate. Lifting volume is a training-log total and doesn't measure proximity to failure or compare effort across exercises. Health data and imported Hevy logs stay on the phone. The app shares the latest display summary locally with its widget.
 
 ## Optional discussion with AI
 

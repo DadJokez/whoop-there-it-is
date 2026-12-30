@@ -20,6 +20,7 @@
 		9E50C7CD6F31747E2A69E1BB /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534C4F2EECCFB446008A333C /* Snapshot.swift */; };
 		A021F2F4354A10ACA38F8BB1 /* LiftSignalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */; };
 		B11FF81A01EDA2054FA78376 /* LiftSignalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */; };
+		B1D42E9DDB0BF5B075D55D35 /* HevyLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74E9B35A518E6DDC8169290A /* HevyLog.swift */; };
 		BCE7F88CEE338E8352173131 /* CoverageDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */; };
 		C3AFB42DB918C5DFCC0C66D6 /* Coverage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828111F9C733BFD99AB0058F /* Coverage.swift */; };
 		CB639D6DCE7DD1E8CEC6BC33 /* LiftSignalWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -52,6 +53,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowChecks.swift; sourceTree = "<group>"; };
 		164C12EA4334A3AD1467EF6C /* CoverageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageReader.swift; sourceTree = "<group>"; };
 		18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageDetails.swift; sourceTree = "<group>"; };
 		1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalWidget.swift; sourceTree = "<group>"; };
@@ -59,19 +61,36 @@
 		38A90A6C6919B7427C82C2AC /* WatchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHistory.swift; sourceTree = "<group>"; };
 		4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRecords.swift; sourceTree = "<group>"; };
 		50840EC37DED407767FB37E2 /* HealthReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthReader.swift; sourceTree = "<group>"; };
+		5196D593C749155ACCF0F326 /* check.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = check.swift; sourceTree = "<group>"; };
 		534C4F2EECCFB446008A333C /* Snapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snapshot.swift; sourceTree = "<group>"; };
 		54517AE7D77628529ADD7F04 /* RecoveryMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryMath.swift; sourceTree = "<group>"; };
+		5533DDA0581936A0D25556FD /* CoverageChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageChecks.swift; sourceTree = "<group>"; };
 		5A60538E411E13FB32B4A2DF /* SignalStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalStyle.swift; sourceTree = "<group>"; };
+		74E9B35A518E6DDC8169290A /* HevyLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLog.swift; sourceTree = "<group>"; };
 		828111F9C733BFD99AB0058F /* Coverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coverage.swift; sourceTree = "<group>"; };
 		8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LiftSignalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageView.swift; sourceTree = "<group>"; };
+		B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalChecks.swift; sourceTree = "<group>"; };
 		BA25083F5B170CB01BB00847 /* SignalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalModel.swift; sourceTree = "<group>"; };
 		BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalApp.swift; sourceTree = "<group>"; };
+		D91275897B842586F1E255F7 /* HevyLogChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLogChecks.swift; sourceTree = "<group>"; };
 		E0E5CAF82F409094969EF2FD /* LiftSignal.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftSignal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEEA06620B76BD25A0533ED3 /* Training.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Training.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		1359DEE0C2B3F24AE3B3D3D4 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				5196D593C749155ACCF0F326 /* check.swift */,
+				5533DDA0581936A0D25556FD /* CoverageChecks.swift */,
+				0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */,
+				D91275897B842586F1E255F7 /* HevyLogChecks.swift */,
+				B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		446A992ACF7C564AB13C1E87 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -109,6 +128,7 @@
 			children = (
 				A45EC5AC87B0F2C43972A6A6 /* App */,
 				D006AC299DB3A699473D28B4 /* Shared */,
+				1359DEE0C2B3F24AE3B3D3D4 /* Tests */,
 				78187E3288C4B915844B5A89 /* Widget */,
 				446A992ACF7C564AB13C1E87 /* Products */,
 			);
@@ -118,6 +138,7 @@
 			isa = PBXGroup;
 			children = (
 				828111F9C733BFD99AB0058F /* Coverage.swift */,
+				74E9B35A518E6DDC8169290A /* HevyLog.swift */,
 				54517AE7D77628529ADD7F04 /* RecoveryMath.swift */,
 				5A60538E411E13FB32B4A2DF /* SignalStyle.swift */,
 				534C4F2EECCFB446008A333C /* Snapshot.swift */,
@@ -225,6 +246,7 @@
 				ED7888969FEF29AFE0381407 /* CoverageView.swift in Sources */,
 				11FB9AF1646CDDC2AD60A33F /* HealthReader.swift in Sources */,
 				4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */,
+				B1D42E9DDB0BF5B075D55D35 /* HevyLog.swift in Sources */,
 				B11FF81A01EDA2054FA78376 /* LiftSignalApp.swift in Sources */,
 				41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */,
 				D1A079C11A5658F0AC8C397B /* SignalModel.swift in Sources */,
