@@ -6,6 +6,8 @@ name: CI
 # required status, and a check that never starts would block the merge forever.
 on:
   pull_request:
+    # Draft runs are never reviewed. Run CI again when the PR becomes ready.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -19,7 +21,11 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Review gate fixtures
+        run: python3 -B -m unittest discover -s .github/scripts
       - name: Toolchain
         run: swiftc --version
       - name: Core checks
