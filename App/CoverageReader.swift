@@ -24,8 +24,16 @@ actor CoverageReader {
     func read() async throws -> CoverageReport {
         guard HKHealthStore.isHealthDataAvailable() else { throw ReadError.unavailable }
         let types = self.types
-        let requested = Set(types.values.map { $0 as HKObjectType })
-        try await store.requestAuthorization(toShare: [], read: requested)
+        let required = Set(types.values.map { $0 as HKObjectType })
+        let heartbeat = HKSeriesType.heartbeat()
+        var requested = required.union([heartbeat])
+        do {
+            try await store.requestAuthorization(toShare: [], read: requested)
+        } catch {
+            try Task.checkCancellation()
+            requested = required
+            try await store.requestAuthorization(toShare: [], read: required)
+        }
         let now = Date.now, calendar = Calendar.current
         let range = CoverageMath.range(now: now, calendar: calendar)
         let padding = calendar.date(byAdding: .day, value: -1, to: range.start)!
@@ -37,6 +45,24 @@ actor CoverageReader {
                 }
             }
         } else { input.unavailable[.rmssd] = "Requires iOS 27" }
+
+        if requested.contains(heartbeat) {
+            try Task.checkCancellation()
+            let predicate = HKQuery.predicateForSamples(withStart: padding, end: range.end)
+            let query = HKSampleQueryDescriptor(predicates: [.sample(type: heartbeat, predicate: predicate)],
+                                                sortDescriptors: [])
+            // A sample query returns parent intervals. Never open a heartbeat series query.
+            do {
+                var seen = Set<UUID>()
+                input.heartbeat = try await query.result(for: store).compactMap { sample in
+                    guard seen.insert(sample.uuid).inserted else { return nil }
+                    return CoverageSample(start: sample.startDate, end: sample.endDate, source: HealthRecords.source(sample))
+                }
+            } catch {
+                try Task.checkCancellation()
+                input.heartbeat = nil
+            }
+        }
 
         // Release HealthKit objects between types. Only timestamps and source categories survive.
         for metric in CoverageMetric.nightly + CoverageMetric.daily {
