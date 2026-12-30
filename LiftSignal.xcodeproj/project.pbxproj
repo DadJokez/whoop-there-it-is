@@ -7,15 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0919A41DF07141B5AFD1B11B /* WeeklySets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A98D1B6B2ADCB1A7E9408E9 /* WeeklySets.swift */; };
 		11FB9AF1646CDDC2AD60A33F /* HealthReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50840EC37DED407767FB37E2 /* HealthReader.swift */; };
 		12AE2CDB1EC5D533B864494C /* SignalStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A60538E411E13FB32B4A2DF /* SignalStyle.swift */; };
 		20A6651DC812D6FD929A4920 /* SignalStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A60538E411E13FB32B4A2DF /* SignalStyle.swift */; };
+		223FC629CD1F7E6BC3C831DD /* ExerciseMuscles.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF45F2B46ABDBFDAACCFEA32 /* ExerciseMuscles.swift */; };
 		41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54517AE7D77628529ADD7F04 /* RecoveryMath.swift */; };
 		4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */; };
 		6495A8520B6819C0CB062CAE /* WatchHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A90A6C6919B7427C82C2AC /* WatchHistory.swift */; };
 		771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164C12EA4334A3AD1467EF6C /* CoverageReader.swift */; };
 		7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C58CF5C9607BC6819DA537 /* CoverageExample.swift */; };
 		812C7E58910C2D65715E0C2F /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEA06620B76BD25A0533ED3 /* Training.swift */; };
+		915D234DC4C3BD419568FF21 /* WeeklySetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A9935315B9D1DB965A0BE8D /* WeeklySetsView.swift */; };
 		95750D3EB92598C7A19CAB2C /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534C4F2EECCFB446008A333C /* Snapshot.swift */; };
 		9E50C7CD6F31747E2A69E1BB /* Snapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 534C4F2EECCFB446008A333C /* Snapshot.swift */; };
 		A021F2F4354A10ACA38F8BB1 /* LiftSignalWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */; };
@@ -53,12 +56,15 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0A98D1B6B2ADCB1A7E9408E9 /* WeeklySets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySets.swift; sourceTree = "<group>"; };
 		0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowChecks.swift; sourceTree = "<group>"; };
 		164C12EA4334A3AD1467EF6C /* CoverageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageReader.swift; sourceTree = "<group>"; };
 		18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageDetails.swift; sourceTree = "<group>"; };
+		1A9935315B9D1DB965A0BE8D /* WeeklySetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySetsView.swift; sourceTree = "<group>"; };
 		1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalWidget.swift; sourceTree = "<group>"; };
 		20C58CF5C9607BC6819DA537 /* CoverageExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageExample.swift; sourceTree = "<group>"; };
 		38A90A6C6919B7427C82C2AC /* WatchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHistory.swift; sourceTree = "<group>"; };
+		46507566BC8AA203195F18B8 /* WeeklySetsChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySetsChecks.swift; sourceTree = "<group>"; };
 		4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRecords.swift; sourceTree = "<group>"; };
 		50840EC37DED407767FB37E2 /* HealthReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthReader.swift; sourceTree = "<group>"; };
 		5196D593C749155ACCF0F326 /* check.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = check.swift; sourceTree = "<group>"; };
@@ -72,6 +78,7 @@
 		9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageView.swift; sourceTree = "<group>"; };
 		B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalChecks.swift; sourceTree = "<group>"; };
 		BA25083F5B170CB01BB00847 /* SignalModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalModel.swift; sourceTree = "<group>"; };
+		BF45F2B46ABDBFDAACCFEA32 /* ExerciseMuscles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseMuscles.swift; sourceTree = "<group>"; };
 		BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalApp.swift; sourceTree = "<group>"; };
 		D91275897B842586F1E255F7 /* HevyLogChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLogChecks.swift; sourceTree = "<group>"; };
 		E0E5CAF82F409094969EF2FD /* LiftSignal.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftSignal.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -87,6 +94,7 @@
 				0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */,
 				D91275897B842586F1E255F7 /* HevyLogChecks.swift */,
 				B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */,
+				46507566BC8AA203195F18B8 /* WeeklySetsChecks.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -119,6 +127,7 @@
 				4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */,
 				BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */,
 				BA25083F5B170CB01BB00847 /* SignalModel.swift */,
+				1A9935315B9D1DB965A0BE8D /* WeeklySetsView.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -138,12 +147,14 @@
 			isa = PBXGroup;
 			children = (
 				828111F9C733BFD99AB0058F /* Coverage.swift */,
+				BF45F2B46ABDBFDAACCFEA32 /* ExerciseMuscles.swift */,
 				74E9B35A518E6DDC8169290A /* HevyLog.swift */,
 				54517AE7D77628529ADD7F04 /* RecoveryMath.swift */,
 				5A60538E411E13FB32B4A2DF /* SignalStyle.swift */,
 				534C4F2EECCFB446008A333C /* Snapshot.swift */,
 				EEEA06620B76BD25A0533ED3 /* Training.swift */,
 				38A90A6C6919B7427C82C2AC /* WatchHistory.swift */,
+				0A98D1B6B2ADCB1A7E9408E9 /* WeeklySets.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -244,6 +255,7 @@
 				7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */,
 				771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */,
 				ED7888969FEF29AFE0381407 /* CoverageView.swift in Sources */,
+				223FC629CD1F7E6BC3C831DD /* ExerciseMuscles.swift in Sources */,
 				11FB9AF1646CDDC2AD60A33F /* HealthReader.swift in Sources */,
 				4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */,
 				B1D42E9DDB0BF5B075D55D35 /* HevyLog.swift in Sources */,
@@ -254,6 +266,8 @@
 				95750D3EB92598C7A19CAB2C /* Snapshot.swift in Sources */,
 				812C7E58910C2D65715E0C2F /* Training.swift in Sources */,
 				6495A8520B6819C0CB062CAE /* WatchHistory.swift in Sources */,
+				0919A41DF07141B5AFD1B11B /* WeeklySets.swift in Sources */,
+				915D234DC4C3BD419568FF21 /* WeeklySetsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

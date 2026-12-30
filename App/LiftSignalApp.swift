@@ -16,6 +16,7 @@ struct LiftSignalApp: App {
 struct Dashboard: View {
     @ObservedObject var model: SignalModel
     @State private var coveragePresented = false
+    @State private var trainingPresented = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var shown: SignalSnapshot? { model.showSampleData ? .preview() : model.snapshot }
@@ -214,6 +215,27 @@ struct Dashboard: View {
             }
             if !model.showSampleData, let library = model.hevy, library.log == nil {
                 Text(library.detail).font(.caption).foregroundStyle(SignalStyle.muted)
+            }
+            if !model.showSampleData, let log = model.hevy?.log {
+                Button("Sets by muscle", systemImage: "tablecells") { trainingPresented = true }
+                    .sheet(isPresented: $trainingPresented) {
+                        NavigationStack {
+                            ScrollView {
+                                WeeklySetsView(log: log, latestHealthLift: model.currentHealth?.lifts?.map(\.start).max())
+                                    .padding(20).frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .background(SignalStyle.background.ignoresSafeArea())
+                            .navigationTitle("Training")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar {
+                                ToolbarItem(placement: .confirmationAction) {
+                                    Button("Done") { trainingPresented = false }
+                                }
+                            }
+                        }
+                        .tint(SignalStyle.green)
+                        .preferredColorScheme(.dark)
+                    }
             }
             Divider().overlay(SignalStyle.divider)
             HStack {

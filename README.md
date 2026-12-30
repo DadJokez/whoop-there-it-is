@@ -36,6 +36,10 @@ The private, backup-excluded log keeps exercise names, sets, reps, recorded load
 
 Older imports retain their totals and show **Re-import for exercise detail**. A successful import replaces the previous library. The app never requires a Hevy account connection.
 
+**Training → Sets by muscle** shows the seven local dates through today for completed, imported workouts. If Health has a more recent strength workout, the table is labeled out of date and shows the week ending on the newest imported workout. The four-week mean is available only when the import spans the four preceding seven-day blocks. A CSV cannot establish that every session was logged.
+
+The built-in title map is an estimate. Each counted set credits its primary muscle 1 and secondary muscles ½ each. Choose a muscle for an unassigned exercise or replace a default mapping locally. A manual choice credits only that muscle. Warm-ups add nothing. Treating dropsets as extensions and classifying failure or RPE ≥ 7 as close are provisional display rules. Missing effort is unrated. These estimates stay separate from the existing Hevy totals, automatic scores and widget.
+
 ## How the metrics work
 
 Open **How recovery works** after a successful refresh for the HRV window, eligible history and point contributions. The dashboard and the separate audit share source checks, sleep grouping and effort selection. The audit never updates the score or widget. Linked effort stays optional and has no effect on recovery.
