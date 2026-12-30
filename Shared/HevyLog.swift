@@ -98,3 +98,13 @@ struct HevyStore {
         try? FileManager.default.removeItem(at: summary)
     }
 }
+
+extension Data {
+    func writePrivate(to destination: URL, protection: WritingOptions = .completeFileProtection) throws {
+        var url = destination
+        try write(to: url, options: [.atomic, protection])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+    }
+}

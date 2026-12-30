@@ -62,6 +62,23 @@ func checkWeeklySets() throws {
     precondition(old.stale && old.newest == day(10) && old.rows.first?.current.total == 5)
     precondition(WeeklySets(workouts: [], latestHealthLift: nil, overrides: [:], now: now, calendar: calendar) == nil)
 
+    // A dropset still contributes to the existing Hevy totals, but extends the previous muscle set.
+    let csv = """
+    title,start_time,end_time,exercise_title,set_type,weight_lb,reps,rpe
+    Lift,2026-03-11T13:00:00Z,2026-03-11T14:00:00Z,Bench Press,normal,40,5,7
+    Lift,2026-03-11T13:00:00Z,2026-03-11T14:00:00Z,Bench Press,dropset,20,5,8
+    """
+    let log = try HevyCSV.decodeLog(Data(csv.utf8), importedAt: now)
+    let imported = WeeklySets(workouts: log.workouts, latestHealthLift: nil, overrides: [:], now: now, calendar: calendar)!
+    precondition(imported.rows.first { $0.muscle == .chest }?.current == .init(close: 1))
+    let summary = TrainingMath.rollup(lifts: nil, rowing: nil, hevy: HevyLibrary(log: log).sessions,
+                                      importDate: now, now: now, calendar: calendar).totals
+    precondition(summary.workingSets == 2 && summary.volumePounds == 300)
+    let snapshot = SignalSnapshot(trainingUpdatedAt: now, healthUpdatedAt: nil, recovery: nil,
+                                  sleepMinutes: nil, sleepDate: nil, training: summary)
+    let payload = String(decoding: try JSONEncoder().encode(snapshot), as: UTF8.self)
+    precondition(["Bench Press", "dropset", "rpe", "muscle", "exercise"].allSatisfy { !payload.contains($0) })
+
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("muscle-tests-\(ProcessInfo.processInfo.processIdentifier)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }

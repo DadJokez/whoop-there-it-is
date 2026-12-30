@@ -36,18 +36,6 @@ struct TrainingRollup: Codable, Equatable {
     let lastHevyImport: Date?
 }
 
-/// Only display fields cross the app-group boundary. Ratings, check-ins,
-/// sensor-level observations and the baseline history stay out of the widget.
-struct TodaySignal: Codable, Equatable {
-    let day: Date
-    let recovery: Int?
-    let reason: String?
-    let watchMinutes: Int?
-    let recordedMinutes: Int?
-    let partial: Bool
-    var hideRecovery: Bool
-}
-
 struct SignalSnapshot: Codable, Equatable {
     static let widgetKind = "LiftSignal"
     let trainingUpdatedAt: Date
@@ -56,14 +44,6 @@ struct SignalSnapshot: Codable, Equatable {
     let sleepMinutes: Int?
     let sleepDate: Date?
     let training: TrainingRollup
-    var today: TodaySignal?
-
-    func currentDay(asOf date: Date, calendar: Calendar = .current) -> TodaySignal? {
-        guard let today, let healthUpdatedAt, healthUpdatedAt <= date,
-              calendar.startOfDay(for: date) == today.day,
-              calendar.startOfDay(for: healthUpdatedAt) == today.day else { return nil }
-        return today
-    }
 
     // Rolling totals are valid only for the local calendar day they were calculated on.
     func currentTraining(asOf date: Date, calendar: Calendar = .current) -> TrainingRollup? {
@@ -84,7 +64,7 @@ struct SignalSnapshot: Codable, Equatable {
         return sleepMinutes
     }
 
-    static func preview(now: Date = .now, calendar: Calendar = .current) -> Self {
+    static func preview(now: Date = .now) -> Self {
         Self(trainingUpdatedAt: now, healthUpdatedAt: now,
              recovery: .init(date: now, score: 76,
                              hrv: .init(value: 55, baseline: 47),
@@ -94,9 +74,7 @@ struct SignalSnapshot: Codable, Equatable {
                              workingSets: 48, loadedSets: 41, volumePounds: 28_420,
                              rowingMinutes: 17, lastLift: .init(title: "Upper Body",
                                  date: now, durationMinutes: 51, workingSets: 14, loadedSets: 12,
-                                 volumePounds: 7_650), lastHevyImport: now),
-             today: .init(day: calendar.startOfDay(for: now), recovery: 75, reason: nil, watchMinutes: 82,
-                          recordedMinutes: 82, partial: false, hideRecovery: false))
+                                 volumePounds: 7_650), lastHevyImport: now))
     }
 }
 
@@ -116,17 +94,7 @@ enum SnapshotStore {
 
     static func save(_ snapshot: SignalSnapshot) throws {
         guard let url else { throw CocoaError(.fileNoSuchFile) }
-        try JSONEncoder().encode(snapshot).writePrivate(to: url, protection: .completeFileProtectionUntilFirstUserAuthentication)
-    }
-}
-
-extension Data {
-    func writePrivate(to destination: URL, protection: WritingOptions = .completeFileProtection) throws {
-        var url = destination
-        try write(to: url, options: [.atomic, protection])
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try url.setResourceValues(values)
+        try JSONEncoder().encode(snapshot).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 }
 
