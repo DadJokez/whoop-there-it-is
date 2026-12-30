@@ -75,6 +75,13 @@ struct ReplayDetails: View {
                 LabeledContent("Lag-1 Spearman ρ", value: number(row.lagOne))
                 Text("\(row.consecutive) consecutive scored pairs").font(.caption).foregroundStyle(SignalStyle.muted)
                 forFloors(row)
+                if row.id == MorningV2.id {
+                    LabeledContent("Provisional scores", value: "\(row.provisional)")
+                    DisclosureGroup("Seven-night trends") {
+                        trendCounts("HRV", row.hrvTrends)
+                        trendCounts("Sleeping pulse", row.pulseTrends)
+                    }
+                }
             }
         }
         ForEach(report.comparisons.indices, id: \.self) { i in
@@ -131,6 +138,20 @@ struct ReplayDetails: View {
                 LabeledContent("Split-half reliability", value: number(min(1, max(0, pulse.reliability))))
             } else {
                 Text(audit.pulseNights < 20 ? "Need 20 nights with both halves." : "No stable split-half estimate.")
+            }
+        }
+    }
+
+    private func trendCounts(_ name: String, _ counts: [MorningV2.State: Int]) -> some View {
+        let total = counts.values.reduce(0, +)
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(name).font(.subheadline.bold())
+            if total == 0 { Text("No eligible trends") }
+            else {
+                ForEach(MorningV2.State.allCases, id: \.self) { state in
+                    let count = counts[state, default: 0]
+                    LabeledContent(state.rawValue, value: "\(count) of \(total) · \(percent(Double(count) / Double(total)))")
+                }
             }
         }
     }

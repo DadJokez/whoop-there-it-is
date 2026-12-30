@@ -118,6 +118,49 @@ struct MorningDetails: View {
     }
 }
 
+struct MorningTrialDetails: View {
+    let trial: MorningV2.Result?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("v2 trial").font(.headline)
+            if let value = trial?.estimate {
+                Text("\(value.tier.rawValue) · \(value.series == .sdnn ? "SDNN" : "Beat RMSSD")")
+                    .font(.subheadline.bold())
+                Text("\(value.score) · band \(value.low)–\(value.high)").font(.title2.bold())
+                Text("Better than about \(value.score)% of your last \(value.paired) nights with both readings.")
+                Text("The band estimates HRV sampling noise only. It omits pulse uncertainty.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+                reliability("HRV", value.rHRV, fallback: value.defaultHRV)
+                reliability("Pulse", value.rPulse, fallback: value.defaultPulse)
+                trend("HRV", value.hrvTrend, inverse: false)
+                trend("Pulse", value.pulseTrend, inverse: true)
+                if value.hrvHigh { Text("HRV unusually high for you").font(.subheadline.bold()) }
+                if !value.floors.isEmpty {
+                    Text("Minimum spread used for \(value.floors.sorted().joined(separator: " and ")).")
+                        .font(.footnote)
+                }
+            } else {
+                Text(trial?.reason ?? "Refresh for the v2 comparison.")
+            }
+        }
+    }
+
+    private func reliability(_ signal: String, _ value: Double, fallback: Bool) -> some View {
+        let number = value.formatted(.number.precision(.fractionLength(2)))
+        return LabeledContent("\(signal) reliability", value: number + (fallback ? " · default" : ""))
+    }
+
+    private func trend(_ signal: String, _ trend: MorningV2.Trend?, inverse: Bool) -> some View {
+        LabeledContent("\(signal) · 7 nights") {
+            if let trend {
+                let higher = inverse ? trend.delta < 0 : trend.delta > 0
+                Text(trend.state.rawValue + (trend.state == .within ? "" : (higher ? " · higher" : " · lower")))
+            } else { Text("Need 4 nights") }
+        }
+    }
+}
+
 struct ActivityDetails: View {
     let activity: ActivityDay?
     let today: TodaySignal?

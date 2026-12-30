@@ -121,7 +121,8 @@ final class SignalModel: ObservableObject {
             let hidden = waitingForCheckIn(at: now)
             let store = try Self.checkInStore()
             var log = try store.load()
-            log.record(value, snapshot: snapshot, blinded: hidden, now: now, calendar: .current)
+            log.record(value, snapshot: snapshot, trial: currentHealth?.trial,
+                       blinded: hidden, now: now, calendar: .current)
             try store.save(log)
             checkIns = log
             checkInIssue = nil

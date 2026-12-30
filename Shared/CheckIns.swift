@@ -39,7 +39,8 @@ struct CheckIns: Codable, Equatable {
         return enabled && skippedDay != day && !entries.contains { $0.day == day }
     }
 
-    mutating func record(_ feeling: Int, snapshot: SignalSnapshot?, blinded: Bool, now: Date, calendar: Calendar) {
+    mutating func record(_ feeling: Int, snapshot: SignalSnapshot?, trial: MorningV2.Result? = nil,
+                         blinded: Bool, now: Date, calendar: Calendar) {
         guard (1...5).contains(feeling) else { return }
         let today = calendar.startOfDay(for: now)
         if let index = entries.firstIndex(where: { $0.day == today }) {
@@ -49,6 +50,7 @@ struct CheckIns: Codable, Equatable {
         var scores = [String: Int]()
         scores["morning-v1"] = snapshot?.currentDay(asOf: now, calendar: calendar)?.recovery
         scores["original-21d"] = snapshot?.currentRecovery(asOf: now, calendar: calendar)?.score
+        if let trial, trial.day == today { scores[MorningV2.id] = trial.estimate?.score }
         let entry = CheckIn(day: today, feeling: feeling, scores: scores, blinded: blinded, recordedAt: now)
         let index = entries.firstIndex { $0.day > today } ?? entries.endIndex
         entries.insert(entry, at: index)

@@ -11,6 +11,7 @@ swiftc -j 1 -module-cache-path "$tmp/modules" Shared/Snapshot.swift Shared/Recov
     Tests/MorningOracle.swift Tests/NightSummaryChecks.swift \
     Shared/Statistics.swift Shared/Replay.swift App/ReplayExample.swift Tests/ReplayChecks.swift \
     Shared/Reliability.swift Tests/ReliabilityChecks.swift \
+    Shared/MorningV2.swift Tests/MorningV2Checks.swift \
     Shared/ActivityDay.swift Tests/ActivityChecks.swift \
     Shared/CheckIns.swift App/ScoreExample.swift Tests/CheckInChecks.swift \
     Tests/CoverageChecks.swift Tests/FlowChecks.swift Tests/IntervalChecks.swift Tests/check.swift -o "$tmp/check"
