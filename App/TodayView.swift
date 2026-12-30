@@ -175,6 +175,13 @@ struct DayLoadLane: View {
     let reason: String
     var note: String?
 
+    // The 10-point dot and 2-point tick share a center on a usual day.
+    static func offsets(value: Double, usual: Double, width: CGFloat) -> (tick: CGFloat, dot: CGFloat) {
+        let travel = max(0, width - 10)
+        let distance = (value - usual) / max(value, usual)
+        return (travel / 2 + 4, travel * CGFloat(1 + distance) / 2)
+    }
+
     private func amount(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(0...1)))
     }
@@ -199,15 +206,13 @@ struct DayLoadLane: View {
             if let value, let usual, usual > 0 {
                 HStack(spacing: 12) {
                     GeometryReader { proxy in
-                        let width = max(0, proxy.size.width - 10)
-                        // Center the usual marker. Only compare like units within this row.
-                        let distance = (value - usual) / max(value, usual)
+                        let positions = Self.offsets(value: value, usual: usual, width: proxy.size.width)
                         ZStack(alignment: .leading) {
                             Capsule().fill(SignalStyle.divider).frame(height: 3)
                             Rectangle().fill(SignalStyle.muted).frame(width: 2, height: 10)
-                                .offset(x: width / 2 + 4)
+                                .offset(x: positions.tick)
                             Circle().fill(SignalStyle.amber).frame(width: 10, height: 10)
-                                .offset(x: width * CGFloat(1 + distance) / 2)
+                                .offset(x: positions.dot)
                         }
                     }.frame(height: 10)
                     Text("Usual \(amount(usual))").font(.caption).foregroundStyle(SignalStyle.muted)

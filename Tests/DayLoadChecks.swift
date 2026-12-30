@@ -101,6 +101,13 @@ func checkDayLoad(now: Date, calendar: Calendar) throws {
     precondition(sample.activity.reportedLoad == 556 && sample.activity.watchMinutes == 82)
     precondition(sample.usual.effortMinutes == 360 && sample.usual.watchMinutes == 45)
     precondition(sample.cardio.total.value?.partial == true && sample.cardio.usual == 70)
+    // In a 110-point row, the center is 55 and the dot travels 100 points.
+    for (value, expected) in [(0.0, 0.0), (15, 25), (30, 50), (60, 75)] {
+        let offsets = DayLoadLane.offsets(value: value, usual: 30, width: 110)
+        precondition(offsets.tick == 54 && offsets.dot == CGFloat(expected))
+    }
+    let narrow = DayLoadLane.offsets(value: 60, usual: 30, width: 8)
+    precondition(narrow.tick == 4 && narrow.dot == 0)
     for unit in ["Watch minutes", "Cardio points", "Effort-minutes"] {
         let lane = DayLoadLane(unit: unit, value: 20, usual: 30, reason: "Missing")
         precondition(lane.spoken == "20 \(unit). Usual 30 \(unit)")
