@@ -33,7 +33,8 @@ enum CardioLoad {
     }
 
     static func weight(bpm: Double, maximum: Double) -> Int {
-        switch bpm / maximum {
+        // A decimal zone boundary can round one ULP below its inclusive cutoff.
+        switch (bpm / maximum).nextUp {
         case ..<0.5: 0
         case ..<0.6: 1
         case ..<0.7: 2
@@ -118,28 +119,29 @@ enum CardioLoad {
     }
 
     struct Total {
-        let value: Day?
+        // A lower bound of zero with no readings is coverage, not measured exertion.
+        let measurement: Day?
         let reason: String?
+        var value: Day? {
+            guard let measurement, measurement.coveredMinutes > 0 else { return nil }
+            return measurement
+        }
 
         init(_ sessions: [Session], anchor: Anchor?) {
-            guard let anchor else { value = nil; reason = "No intensity anchor yet"; return }
-            guard !sessions.isEmpty else { value = nil; reason = "No Watch workout recorded"; return }
+            guard let anchor else { measurement = nil; reason = "No intensity anchor yet"; return }
+            guard !sessions.isEmpty else { measurement = nil; reason = "No Watch workout recorded"; return }
             let spans = sessions.flatMap(\.active)
             guard SleepWindows.duration(spans) - SleepWindows.duration(SleepWindows.merge(spans)) <= 0.001 else {
-                value = nil
+                measurement = nil
                 reason = "Overlapping Watch workouts"
                 return
             }
             let readings = sessions.map { $0.measure(using: anchor) }
-            guard readings.contains(where: { $0.coveredMinutes > 0 }) else {
-                value = nil
-                reason = "No visible workout pulse"
-                return
-            }
-            value = Day(load: readings.reduce(0) { $0 + $1.load },
-                        coveredMinutes: readings.reduce(0) { $0 + $1.coveredMinutes },
-                        activeMinutes: readings.reduce(0) { $0 + $1.activeMinutes })
-            reason = nil
+            let day = Day(load: readings.reduce(0) { $0 + $1.load },
+                          coveredMinutes: readings.reduce(0) { $0 + $1.coveredMinutes },
+                          activeMinutes: readings.reduce(0) { $0 + $1.activeMinutes })
+            measurement = day
+            reason = day.coveredMinutes > 0 ? nil : "No visible workout pulse"
         }
     }
 
@@ -173,6 +175,16 @@ enum CardioLoad {
     static func observed(_ sessions: [Session], now: Date, calendar: Calendar) -> Double? {
         let start = calendar.date(byAdding: .day, value: -365, to: now)!
         return sessions.filter { $0.start >= start && $0.end <= now }.compactMap(\.peak).max()
+    }
+
+    // Call only after a successful query, including an empty result after deletion.
+    static func replacing(_ history: [Date: Day], since start: Date, with days: [Date: [Session]],
+                          anchor: Anchor) -> [Date: Day] {
+        var updated = history.filter { $0.key < start }
+        for (date, sessions) in days where date >= start {
+            updated[date] = Total(sessions, anchor: anchor).value
+        }
+        return updated
     }
 
     static func capped(_ values: [Date: Day], now: Date, calendar: Calendar) -> [Date: Day] {

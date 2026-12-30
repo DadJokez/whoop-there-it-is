@@ -132,8 +132,8 @@ struct ActivityDetails: View {
                     if let day = report.total.value {
                         Text("\(day.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
                             .font(.title2.bold())
-                        Text(day.coverageLabel)
                     } else { Text(report.total.reason ?? "Cardio load unavailable") }
+                    if let measurement = report.total.measurement { Text(measurement.coverageLabel) }
                     if let anchor = report.anchor {
                         Text("\(anchor.source.rawValue) intensity anchor · \(anchor.value.formatted(.number.precision(.fractionLength(0...1)))) bpm")
                     }
