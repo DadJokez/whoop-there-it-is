@@ -40,6 +40,13 @@ func checkNightFlags(now: Date, calendar: Calendar) throws {
     precondition(thirteen.available == 0 && thirteen.pulse == nil && thirteen.temperature == nil && thirteen.respiration == nil)
     let justEnough = Array(baseline.dropLast()) + [night(28)]
     precondition(assess(high, justEnough).available == 3)
+    for length: Int? in [nil, 179, 180] {
+        let limited = assess(night(0, length, pulse: 59, respiration: 15, temperature: 36.4), baseline)
+        let history = assess(high, Array(baseline.dropLast()) + [night(28, length)])
+        let expected = length == 180 ? 3 : 0
+        precondition(limited.available == expected && limited.elevated == expected)
+        precondition(history.available == expected && history.elevated == expected)
+    }
     let one = assess(night(0, pulse: 59), baseline)
     precondition(one.available == 3 && one.elevated == 1 && !one.vitalsElevated)
     let two = assess(night(0, pulse: 59, respiration: 15, temperature: nil), baseline)
@@ -100,6 +107,6 @@ func checkNightFlags(now: Date, calendar: Calendar) throws {
             precondition(a.score != nil && a.score == b.score && a.floorBound == b.floorBound && a.abstain == b.abstain)
         }
     }
-    precondition(ScoreExample.shared.flags.vitalsElevated)
+    precondition(ScoreExample.shared.flags.vitalsElevated && ScoreExample.shared.morning.score == 75)
     print("Short recordings, gaps, optional overnight vitals, threshold edges and score isolation passed.")
 }

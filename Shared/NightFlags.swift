@@ -65,9 +65,11 @@ struct NightFlags {
             belowUsual = minutes <= usual - 90
         } else { belowUsual = nil }
         pulse = Vital(current.bpm, prior: history.compactMap(\.bpm), floor: 2)
-        respiration = Vital(current.respiratoryRate, prior: history.compactMap(\.respiratoryRate), floor: 0.5)
-        temperature = Vital(current.appleSleepingWristTemperature,
-                            prior: history.compactMap(\.appleSleepingWristTemperature), floor: 0.20)
+        let eligible = history.filter(\.longEnough)
+        respiration = Vital(current.longEnough ? current.respiratoryRate : nil,
+                            prior: eligible.compactMap(\.respiratoryRate), floor: 0.5)
+        temperature = Vital(current.longEnough ? current.appleSleepingWristTemperature : nil,
+                            prior: eligible.compactMap(\.appleSleepingWristTemperature), floor: 0.20)
     }
 
     var messages: [String] {
