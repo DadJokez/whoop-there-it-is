@@ -2,8 +2,6 @@
 
 28 December 2026 · Companion to the [research brief](Watch-research.md). All thresholds below are test proposals or existing code behavior. No personal health data was used. No new scoring model has been validated or shipped.
 
-**Historical plan.** See the [current scoring trial](Scoring.md) for implemented rules and the original score retained for comparison.
-
 ## 1 · What the synthetic tests revealed
 
 I ran the original Swift calculations from `Lift-Signal-Codex.zip` in an isolated copy. In `Shared/RecoveryMath.swift`, the current calculation adds 25 times a weighted combination of standardized log HRV (60%) and inverted resting heart rate (40%) to 50, then clips to 0–100. It uses the preceding 21 dates. The overnight path requires 14 comparable nights and a qualifying night today. Otherwise it uses calendar-day HRV. The reader currently requires two samples for an overnight value.

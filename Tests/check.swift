@@ -11,10 +11,6 @@ struct Check {
         checkCoverage(now: now, calendar: calendar)
         try checkFlow(now: now, calendar: calendar)
         checkIntervals()
-        checkMorning(now: now, calendar: calendar)
-        checkActivity(now: now, calendar: calendar)
-        checkActivityIntervals(calendar: calendar)
-        try checkCheckIns(now: now, calendar: calendar)
         try checkHevyLog(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let history = (1...21).map {

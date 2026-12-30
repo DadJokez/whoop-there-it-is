@@ -15,100 +15,50 @@ struct LiftSignalApp: App {
 
 struct Dashboard: View {
     @ObservedObject var model: SignalModel
-    private enum Sheet: String, Identifiable {
-        case morning, activity, checkIn, training, coverage, settings
-        var id: String { rawValue }
-    }
-
-    @State private var presented: Sheet?
-    @State private var importAfterDismissal = false
+    @State private var coveragePresented = false
     @Environment(\.scenePhase) private var scenePhase
 
     private var shown: SignalSnapshot? { model.showSampleData ? .preview() : model.snapshot }
-    private var today: TodaySignal? { shown?.currentDay(asOf: .now) }
-    private var hidden: Bool { !model.showSampleData && model.waitingForCheckIn(at: .now) }
     private var recovery: RecoveryReading? { shown?.currentRecovery(asOf: .now) }
     private var training: TrainingRollup? { shown?.currentTraining(asOf: .now) }
     private var sleepText: String { shown?.currentSleep(asOf: .now)?.durationLabel ?? "—" }
-    private var morning: Morning? {
-        if model.showSampleData { return ScoreExample.shared.morning }
-        return today == nil ? nil : model.currentHealth?.morning
-    }
-    private var activity: ActivityDay? {
-        if model.showSampleData { return ScoreExample.shared.activity }
-        return today == nil ? nil : model.currentHealth?.activity
-    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 16) {
                 header
-                if model.showSampleData {
-                    Button("Sample data · Return to my day") { model.showSampleData = false }
-                        .font(.subheadline.bold()).foregroundStyle(SignalStyle.amber).frame(minHeight: 44)
-                } else if let notice = model.notice {
+                if model.showSampleData { SignalLabel(text: "Sample data", color: SignalStyle.amber) }
+                if !model.showSampleData, let notice = model.notice {
                     Label(notice, systemImage: "info.circle")
-                        .font(.footnote).foregroundStyle(SignalStyle.amber)
+                        .font(.footnote)
+                        .foregroundStyle(SignalStyle.amber)
                 }
-                if model.healthRequested || model.showSampleData {
-                    TodayView(today: today, sleep: shown?.currentSleep(asOf: .now),
-                              morning: morning, activity: activity, hidden: hidden,
-                              openMorning: { presented = .morning }, openActivity: { presented = .activity },
-                              openCheckIn: { presented = .checkIn })
-                } else {
-                    introduction
-                }
-                VStack(spacing: 0) {
-                    if model.healthRequested && !model.showSampleData {
-                        let checkedIn = model.checkIns.entries.contains { Calendar.current.isDateInToday($0.day) }
-                        menuRow(checkedIn ? "Your check-ins" : "Morning check-in",
-                                icon: checkedIn ? "checkmark.circle" : "face.smiling", sheet: .checkIn)
-                        Divider().overlay(SignalStyle.divider)
+                Button { coveragePresented = true } label: {
+                    HStack {
+                        Image(systemName: "calendar.badge.clock")
+                        Text("28-day data coverage").font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.bold())
                     }
-                    menuRow("Training · Last 7 days", icon: "dumbbell", sheet: .training)
-                    Divider().overlay(SignalStyle.divider)
-                    menuRow("28-day data coverage", icon: "calendar.badge.clock", sheet: .coverage)
+                    .foregroundStyle(SignalStyle.green)
+                    .padding(.horizontal, 17).frame(minHeight: 50)
+                    .background(SignalStyle.panel, in: RoundedRectangle(cornerRadius: 17))
                 }
+                .buttonStyle(.plain)
+                recoveryCard
+                trainingCard
+                if let workout = training?.lastLift { lastLift(workout) }
+                settings
             }
             .padding(20)
             .frame(maxWidth: 580)
             .frame(maxWidth: .infinity)
         }
         .background(SignalStyle.background.ignoresSafeArea())
-        .sheet(item: $presented, onDismiss: {
-            if importAfterDismissal {
-                importAfterDismissal = false
-                model.importPresented = true
-            }
-        }) { sheet in
-            switch sheet {
-            case .coverage: CoverageView(sample: model.showSampleData)
-            case .morning:
-                DetailSheet("Morning recovery") {
-                    if hidden {
-                        Text("Check in or skip to reveal your score.")
-                    } else {
-                        MorningDetails(morning: morning, today: today)
-                        DisclosureGroup("Compare the original score") { recoveryCard.padding(.top, 10) }
-                            .tint(SignalStyle.green)
-                    }
-                }
-            case .activity:
-                DetailSheet("Daily strain") {
-                    ActivityDetails(activity: activity, today: today,
-                                    effortIssue: model.showSampleData ? nil : model.currentHealth?.effortIssue)
-                }
-            case .checkIn: CheckInView(model: model)
-            case .training:
-                DetailSheet("Last seven days") {
-                    trainingCard
-                    if let workout = training?.lastLift { lastLift(workout) }
-                }
-            case .settings:
-                DetailSheet("Settings") { settings }
-            }
+        .sheet(isPresented: $coveragePresented) {
+            CoverageView(sample: model.showSampleData)
         }
-        .refreshable { if !model.showSampleData { await model.refresh() } }
+        .refreshable { await model.refresh() }
         .task { await model.refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
@@ -125,71 +75,34 @@ struct Dashboard: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 6) {
-            VStack(alignment: .leading, spacing: 5) {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 4) {
+                SignalLabel(text: Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
                 Text("Lift Signal")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .tracking(-1.1).accessibilityAddTraits(.isHeader)
-                if !model.showSampleData, let updated = shown?.healthUpdatedAt {
-                    Text(today == nil ? "Last checked " + updated.formatted(date: .abbreviated, time: .shortened)
-                         : "Today · Checked " + updated.formatted(date: .omitted, time: .shortened))
-                        .font(.caption).foregroundStyle(SignalStyle.muted)
-                } else {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                        .font(.caption).foregroundStyle(SignalStyle.muted)
+                    .font(.system(size: 37, weight: .bold, design: .rounded))
+                    .tracking(-1.6)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            Spacer()
+            Button {
+                Task { await model.refresh() }
+            } label: {
+                if model.working { ProgressView().frame(width: 45, height: 45) }
+                else {
+                    Image(systemName: "arrow.clockwise").font(.headline).frame(width: 45, height: 45)
                 }
             }
-            Spacer(minLength: 0)
-            if model.healthRequested && !model.showSampleData {
-                Button { Task { await model.refresh() } } label: {
-                    Group {
-                        if model.working { ProgressView() }
-                        else { Image(systemName: "arrow.clockwise").font(.headline) }
-                    }
-                    .frame(width: 44, height: 44)
-                }
-                .foregroundStyle(SignalStyle.green).accessibilityLabel("Refresh data").disabled(model.working)
-            }
-            Button { presented = .settings } label: {
-                Image(systemName: "gearshape").font(.title3).frame(width: 44, height: 44)
-            }
-            .foregroundStyle(.white).background(SignalStyle.panel, in: Circle()).accessibilityLabel("Settings")
+            .foregroundStyle(SignalStyle.green)
+            .background(SignalStyle.panel, in: Circle())
+            .accessibilityLabel("Refresh data")
+            .disabled(model.working)
         }
-        .buttonStyle(.plain)
-    }
-
-    private var introduction: some View {
-        card {
-            Label("Start with Apple Health", systemImage: "heart").font(.headline).foregroundStyle(SignalStyle.green)
-            Text("Compare last night with your usual sleep and see what your Watch recorded today.")
-            Text("Read only. Calculated on this iPhone. You choose what to share.")
-                .font(.footnote).foregroundStyle(SignalStyle.muted)
-            Button { Task { await model.connect() } } label: {
-                Text("Connect Apple Health").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent).tint(SignalStyle.green).foregroundStyle(SignalStyle.background)
-            Button("Try sample data") { model.showSampleData = true }
-                .frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(SignalStyle.green)
-        }
-    }
-
-    private func menuRow(_ text: String, icon: String, sheet: Sheet) -> some View {
-        Button { presented = sheet } label: {
-            HStack(spacing: 12) {
-                Image(systemName: icon).frame(width: 24).foregroundStyle(SignalStyle.muted)
-                Text(text).font(.subheadline.weight(.medium)).multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(SignalStyle.muted)
-            }
-            .frame(minHeight: 52).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private var recoveryCard: some View {
         card {
             HStack {
-                SignalLabel(text: "Original · 21 days", color: SignalStyle.green)
+                SignalLabel(text: "Recovery", color: SignalStyle.green)
                 Spacer()
                 Image(systemName: "waveform.path").foregroundStyle(SignalStyle.green)
             }
@@ -358,8 +271,7 @@ struct Dashboard: View {
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
             Button {
-                importAfterDismissal = true
-                presented = nil
+                model.importPresented = true
             } label: {
                 Label("Import Hevy workout CSV", systemImage: "square.and.arrow.down")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -375,11 +287,6 @@ struct Dashboard: View {
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
             Toggle("Show sample data", isOn: $model.showSampleData).font(.subheadline)
-            Toggle("Check in before seeing recovery",
-                   isOn: Binding(get: { model.checkInFirst }, set: model.setCheckInFirst))
-                .font(.subheadline).disabled(model.showSampleData)
-            Text("Hide recovery in the app and widget until you check in or skip. Widget updates can take time.")
-                .font(.caption).foregroundStyle(SignalStyle.muted)
         }
         .buttonStyle(.borderless)
         .tint(SignalStyle.green)

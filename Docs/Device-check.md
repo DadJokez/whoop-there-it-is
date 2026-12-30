@@ -2,34 +2,26 @@
 
 Use the iPhone paired with the Watch. No raw Health export, API key or Hevy CSV is needed. Keep any real readings and screenshots out of the repository.
 
-## Scoring trial
+## Optional beat-to-beat probe
 
-The scoring update built for iOS. Both development signatures, embedded profiles and the shared App Group were verified. The signed update installed in place. The following hardware checks are separate from the earlier data-flow trial and the synthetic results.
+Open 28-day data coverage and run Check Apple Health. Allow the optional heartbeat series category to test coverage. Under During sleep, read the Beat-to-beat series summary. Expand Nightly details to inspect the two counts. Report only the summary percentage on [issue #7](https://github.com/DadJokez/whoop-there-it-is/issues/7). If there are no visible samples, report that wording instead. Do not post screenshots or individual readings.
 
-1. With the iPhone unlocked, open Lift Signal. Use **Settings → Review Health access** if the new signals have not been requested. Accept only the read categories you want. Refresh the dashboard. Check that the timestamp advances.
-2. Open **Morning recovery**. Check overnight HRV count and spread, recorded sleep, occupied quarter hours and qualifying nights. If either signal is short of 14 of the last 28, expect an explanation. A daytime HRV sample should not change this reading. A late sleep correction may. **Compare the original score** can still change after daytime readings.
-3. Inspect **Daily strain** on a lifting day and a non-workout day. Check the workout recorder, pauses, timed exercise, other-source minutes and visible steps. Verify an existing edited Fitness rating appears once on that session. An Apple estimate alone never produces effort-minutes. Check for a missing aggregate total if a session is unrated, overlaps or crosses midnight.
-4. Optionally choose **Settings → Check in before seeing recovery**. Check both widgets after a reload. Use **Skip today** to reveal the score without a record, or rate your own morning once. Review the counts. No test answer is needed on a personal device.
-5. Compare the small and medium widgets across midnight, a locked refresh and a delayed sync. Verify the last check time and review battery impact over multiple days. A successful install does not establish any of these behaviors.
+Verify the rest of the audit still works with heartbeat access off. Close and reopen the sheet to check that the report is gone. This check counts series envelopes during main sleep and never opens individual beats.
 
-The [dashboard](Today.png) and [widget](Widgets.png) previews use synthetic SwiftUI renders on the Mac. The previews cannot verify iPhone layout or live Health data. Software tests cover the timing and source arithmetic, score calculation, old snapshots, check-in edits and backup exclusion. A multiweek [prospective comparison](Scoring.md#personal-validation) remains a separate test.
-
-## Earlier data-flow trial
-
-### Build and launch checks
+## Build and launch checks
 
 - A free Xcode Personal Team issued device profiles for the app and widget. Both signatures and the shared group were verified. The signed app launched on a physical iPhone and the embedded extension process started. Home Screen widget freshness still needs a separate check.
 - The first device trial confirmed visible Ultra 3 sleep records and Hevy workouts. Editing a Fitness rating exposed two values on one workout in the original audit. On the updated build, the same session appeared once with just the edited rating. See the results below.
 - For a fresh install, enable Developer Mode if prompted. If iOS blocks first launch, check **Settings → General → VPN & Device Management** for the developer profile belonging to your own signing account. With the free team, repeat provisioning after seven days. Check that both managed profiles include the same App Group if signing fails.
 - Keep the phone unlocked for the first Health request. The cable can be removed after installation. The app reads Health locally.
 
-### Device trial results
+## Device trial results
 
 **The edited rating passed on a physical iPhone.** In iPhone Mirroring, the workout in Apple Fitness matched the Hevy entry in Lift Signal by recorder, date, time and duration. Only the preferred value appeared. The original rating stayed out of the UI after switching apps, refreshing, opening and closing sample mode, dismissing a check during loading and running a new check. The test left sample mode off. It did not write to Fitness or Health. One matched edit does not establish how HealthKit resolves every possible conflict.
 
 **Other checks that passed on the phone.** The dashboard explanation added up after rounding. The three coverage tabs worked. The effort explanation, estimates, overnight metrics, source lists and nightly details expanded. An estimate stayed behind its own disclosure when a workout also had a rating. The report kept its place on returning from Fitness. A canceled check could be reopened without a stuck spinner or stale sample results.
 
-### Follow-up data-flow trial
+## Follow-up data-flow trial
 
 The signed app was updated in place. The trial used read-only views in iPhone Mirroring. No raw Health export, screenshots, personal values or device identifiers were saved in the project.
 

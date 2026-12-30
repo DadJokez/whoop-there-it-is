@@ -35,7 +35,7 @@ struct LiftSignalWidget: Widget {
             SignalWidgetView(entry: entry)
         }
         .configurationDisplayName("Lift Signal")
-        .description("Morning recovery, recorded sleep and today’s Watch activity.")
+        .description("Recovery, sleep, and your last seven days of lifting.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -46,91 +46,132 @@ struct SignalWidgetView: View {
 
     private var snapshot: SignalSnapshot? { entry.snapshot }
 
+    private var recovery: RecoveryReading? { snapshot?.currentRecovery(asOf: entry.date) }
+    private var sleep: String { snapshot?.currentSleep(asOf: entry.date)?.durationLabel ?? "—" }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let snapshot, let day = snapshot.currentDay(asOf: entry.date) {
-                if family == .systemSmall { small(day) } else { medium(day) }
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Image(systemName: "dumbbell.fill")
+                SignalLabel(text: "Lift Signal", color: SignalStyle.amber)
                 Spacer(minLength: 0)
-                if let refreshed = snapshot.healthUpdatedAt {
-                    HStack(spacing: 4) {
-                        if day.partial { Image(systemName: "exclamationmark.circle").foregroundStyle(SignalStyle.amber) }
-                        Text((day.partial ? "Partial · " : "Checked ") + refreshed.formatted(date: .omitted, time: .shortened))
-                    }
-                    .font(.caption2).foregroundStyle(SignalStyle.muted).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(SignalStyle.amber)
+
+            if let snapshot {
+                if family == .systemSmall {
+                    small(snapshot)
+                } else {
+                    medium(snapshot)
                 }
             } else {
-                SignalLabel(text: "Lift Signal", color: SignalStyle.green)
                 Spacer(minLength: 0)
-                if let count = snapshot?.currentTraining(asOf: entry.date)?.liftCount {
-                    Text("\(count) lifts · 7 days").font(.headline)
-                }
-                Text(snapshot == nil ? "Open Lift Signal to get started." : "Open Lift Signal to refresh today.")
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.white)
+                Text("Open Lift Signal to add your data.")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .privacySensitive()
         .containerBackground(SignalStyle.background, for: .widget)
     }
 
-    private var sleep: String { snapshot?.currentSleep(asOf: entry.date)?.durationLabel ?? "—" }
-
-    private func small(_ day: TodaySignal) -> some View {
+    private func small(_ snapshot: SignalSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            if day.hideRecovery {
-                Text("Check in or skip").font(.headline).foregroundStyle(SignalStyle.green)
-                    .lineLimit(2).minimumScaleFactor(0.75)
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(day.recovery?.formatted() ?? "—")
-                        .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(SignalStyle.green)
-                    Text("Recovery").font(.caption.bold()).foregroundStyle(.white)
-                }
-                .lineLimit(1).minimumScaleFactor(0.66)
-                if let score = day.recovery { RecoveryScale(score: score) }
-                else { Text(day.reason ?? "Open app").font(.caption2).foregroundStyle(SignalStyle.muted).lineLimit(2) }
-            }
-            Text("Sleep \(sleep)").foregroundStyle(SignalStyle.blue)
-            Text(day.watchMinutes.map { "Watch \($0) min" } ??
-                 day.recordedMinutes.map { "Recorded \($0) min" } ?? "No Watch time yet")
-                .foregroundStyle(SignalStyle.amber)
+            recoveryScore(size: 38)
+            Spacer(minLength: 0)
+            let training = snapshot.currentTraining(asOf: entry.date)
+            Text(training == nil ? "Refresh for lifts" : "\(training?.liftCount?.formatted() ?? "—") lifts · 7 days")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .privacySensitive()
+            Text("Sleep \(sleep)")
+                .font(.caption2)
+                .foregroundStyle(SignalStyle.muted)
+                .privacySensitive()
         }
-        .font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
     }
 
-    private func medium(_ day: TodaySignal) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                SignalLabel(text: "Recovery", color: SignalStyle.green)
-                if day.hideRecovery {
-                    Text("Check in or skip").font(.headline).foregroundStyle(.white)
-                } else if let score = day.recovery {
-                    Text("\(score)").font(.system(size: 34, weight: .semibold, design: .rounded))
-                        .monospacedDigit().foregroundStyle(SignalStyle.green)
-                    RecoveryScale(score: score)
-                } else {
-                    Text(day.reason ?? "Open app").lineLimit(2).foregroundStyle(SignalStyle.muted)
+    private func medium(_ snapshot: SignalSnapshot) -> some View {
+        let training = snapshot.currentTraining(asOf: entry.date)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    recoveryScore(size: 32)
+                    HStack(spacing: 7) {
+                        if let hrv = recovery?.hrv {
+                            Text("HRV \(hrv.value.formatted(.number.precision(.fractionLength(0))))")
+                        }
+                        if let resting = recovery?.restingHeartRate {
+                            Text("RHR \(resting.value.formatted(.number.precision(.fractionLength(0))))")
+                        }
+                    }
+                    .font(.caption2)
+                    .foregroundStyle(SignalStyle.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .privacySensitive()
+                    Text("Sleep \(sleep)")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(SignalStyle.blue)
+                        .privacySensitive()
                 }
-                Text("Sleep \(sleep)").foregroundStyle(SignalStyle.blue)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Rectangle().fill(SignalStyle.divider).frame(width: 1)
-            VStack(alignment: .leading, spacing: 4) {
-                SignalLabel(text: "Daily strain", color: SignalStyle.amber)
-                Text(day.watchMinutes?.formatted() ?? "—")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .foregroundStyle(SignalStyle.amber)
-                Text(day.watchMinutes == nil ? "No Watch time yet" : "Watch minutes").foregroundStyle(.white)
-                if let minutes = day.recordedMinutes, minutes != day.watchMinutes {
-                    Text("\(minutes) min all sources")
-                } else if let count = snapshot?.currentTraining(asOf: entry.date)?.liftCount {
-                    Text("\(count) lifts · 7 days")
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Rectangle().fill(SignalStyle.divider).frame(width: 1)
+                VStack(alignment: .leading, spacing: 5) {
+                    if let training {
+                        SignalLabel(text: "Lifting · 7 days", color: SignalStyle.amber)
+                        Text("\(training.liftCount?.formatted() ?? "—") lifts")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .monospacedDigit()
+                        if let sets = training.workingSets {
+                            if let volume = training.volumePounds {
+                                Text("\(sets) sets · \(volume.formatted(.number.notation(.compactName))) lb")
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                                    .accessibilityLabel("\(sets) Hevy work sets, \(volume.formatted(.number.precision(.fractionLength(0)))) pounds of lifting volume")
+                            } else {
+                                Text("\(sets) Hevy work sets")
+                            }
+                        } else {
+                            Text("Import Hevy for sets")
+                        }
+                        if let last = training.lastLift {
+                            Text(last.title)
+                                .lineLimit(1)
+                                .accessibilityLabel("Last lift: \(last.title)")
+                        }
+                    } else {
+                        Text("Open Lift Signal to refresh lifts.")
+                    }
                 }
+                .font(.caption2)
+                .foregroundStyle(SignalStyle.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .privacySensitive()
             }
-            .foregroundStyle(SignalStyle.muted)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if let refreshed = snapshot.healthUpdatedAt {
+                Text("Health \(refreshed.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
+                    .font(.system(size: 9))
+                    .foregroundStyle(SignalStyle.muted)
+            }
         }
-        .font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
+    }
+
+    private func recoveryScore(size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(recovery?.score?.formatted() ?? "—")
+                .font(.system(size: size, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(SignalStyle.green)
+                .privacySensitive()
+            Text(recovery?.hrvWindow == .daily ? "Recovery · daily HRV" : "Recovery")
+                .font(.caption2.weight(.semibold))
+                .minimumScaleFactor(0.75)
+                .foregroundStyle(SignalStyle.muted)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
