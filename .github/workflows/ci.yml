@@ -6,6 +6,8 @@ name: CI
 # required status, and a check that never starts would block the merge forever.
 on:
   pull_request:
+    # Draft runs are never reviewed. Run CI again when the PR becomes ready.
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read

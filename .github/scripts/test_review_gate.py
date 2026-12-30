@@ -35,7 +35,7 @@ class GateTests(unittest.TestCase):
             mock.start()
             self.addCleanup(mock.stop)
         repo = {"full_name": REPO}
-        self.pr = {"number": 1, "state": "open", "draft": False, "body": "", "labels": [],
+        self.pr = {"number": 1, "state": "open", "draft": False, "mergeable": True, "body": "", "labels": [],
                    "head": {"repo": repo, "ref": "topic", "sha": SHA}, "changed_files": 1,
                    "base": {"repo": repo, "ref": "main", "sha": "b" * 40}}
         self.run = {"id": 10, "run_attempt": 1, "event": "pull_request", "head_repository": repo,
@@ -95,6 +95,17 @@ class GateTests(unittest.TestCase):
         self.assertEqual(gate.labels(self.pr), {gate.PASS})
         self.assertEqual(self.deleted, [gate.HOLD])
 
+    def test_incomplete_review_never_releases_bot_hold_despite_pass_text(self):
+        self.events = [event(1)]
+        self.pr["labels"] = [{"name": gate.HOLD}]
+        self.prepare()
+        self.reviews.append(review(1))
+        os.environ["REVIEW_RESULT"] = "failure"
+        gate.publish()
+        self.assertEqual(self.states[-1], "failure")
+        self.assertNotIn(gate.HOLD, self.deleted)
+        self.assertIn(gate.HOLD, gate.labels(self.pr))
+
     def test_rework_then_pass_on_rereview(self):
         self.pr["labels"] = [{"name": gate.PASS}]
         self.prepare()
@@ -134,14 +145,32 @@ class GateTests(unittest.TestCase):
         gate.publish()
         self.assertEqual(self.states[-1], "failure")
 
-    def test_issue_swap_and_merge_conflicts_block(self):
+    def test_changed_issue_or_base_needs_a_new_review(self):
         self.prepare()
         self.pr["body"] = "Closes #7"
         self.reviews.append(review(1))
         gate.publish()
         self.assertEqual(self.states[-1], "failure")
-        self.pr.update(body="", mergeable=False)
+        self.pr["body"] = ""
+        self.pr["base"]["sha"] = "new"
         gate.publish()
+        self.assertEqual(self.states[-1], "failure")
+
+    def test_conflict_or_unknown_mergeability_blocks(self):
+        self.prepare()
+        self.reviews.append(review(1))
+        for value in (False, None):
+            self.pr.update(mergeable=value, labels=[])
+            gate.publish()
+            self.assertEqual(self.states[-1], "failure")
+            self.assertEqual(gate.labels(self.pr), {gate.FIX})
+
+    def test_failed_build_skips_review_and_returns_to_codex(self):
+        self.jobs[0]["conclusion"] = self.run["conclusion"] = "failure"
+        self.prepare()
+        os.environ["REVIEW_RESULT"] = "skipped"
+        gate.publish()
+        self.assertEqual(self.states[-1], "failure")
         self.assertEqual(gate.labels(self.pr), {gate.FIX})
 
     def test_protected_files_and_renames(self):

@@ -177,8 +177,8 @@ def publish():
     before = os.environ["BEFORE"].split(",")
     reviews = [r for r in bot_reviews(pr) if str(r["id"]) not in before]
     outcome, reason = decision(ci, os.environ["REVIEW_RESULT"] == "success", hold_reason(pr), reviews)
-    if outcome == PASS and pr.get("mergeable") is False:
-        outcome, reason = FIX, "Resolve merge conflicts and rerun CI"
+    if outcome == PASS and pr.get("mergeable") is not True:
+        outcome, reason = FIX, "Resolve conflicts or wait for GitHub to confirm mergeability"
     if outcome == PASS and FIX in labels(pr):
         outcome, reason = FIX, "Changes requested during review"
     if outcome == PASS and HOLD in labels(pr):
@@ -188,7 +188,8 @@ def publish():
     state = "failure"
     if outcome == PASS:
         current = api(f"pulls/{number}")
-        if (same_repo(current) and current["head"]["sha"] == sha and current["base"]["sha"] == os.environ["BASE"]
+        if (same_repo(current) and current.get("mergeable") is True
+                and current["head"]["sha"] == sha and current["base"]["sha"] == os.environ["BASE"]
                 and linked_issues(current["body"]) == linked_issues(pr["body"])
                 and not labels(current) & {HOLD, FIX} and PASS in labels(current) and not hold_reason(current)):
             state = "success"
