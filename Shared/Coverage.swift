@@ -107,12 +107,42 @@ struct WorkoutRecord {
 }
 
 struct AuditInput {
+    var heartbeat: [CoverageSample]?
     var samples: [CoverageMetric: [CoverageSample]] = [:]
     var awake: [CoverageSample] = []
     var otherSleepEnds: [Date] = []
     var workouts: [WorkoutRecord] = []
     var unavailable: [CoverageMetric: String] = [:]
     var limitedSince: [CoverageMetric: Date] = [:]
+}
+
+/// Only series envelopes are needed. A reading can match many envelopes but earns one match.
+struct BeatCoverage {
+    let series: Int
+    let matched: Int
+    let readings: Int
+
+    static func count(in spans: [DateInterval], series: [CoverageSample], sdnn: [CoverageSample]) -> BeatCoverage {
+        let inside = series.filter { sample in
+            sample.source.isWatch && sample.start < sample.end && spans.contains(where: sample.fallsWithin)
+        }
+        let readings = sdnn.filter { $0.source.isWatch && spans.contains(where: $0.fallsWithin) }
+        let matched = readings.count { reading in
+            inside.contains { envelope in
+                if reading.start == reading.end {
+                    return envelope.start <= reading.start && reading.start < envelope.end
+                }
+                return reading.start < envelope.end && reading.end > envelope.start
+            }
+        }
+        return BeatCoverage(series: inside.count, matched: matched, readings: readings.count)
+    }
+
+    var summary: String {
+        guard readings > 0 else { return "No visible overnight HRV readings" }
+        let percent = Int((100 * Double(matched) / Double(readings)).rounded())
+        return "Beat-to-beat data for \(matched) of \(readings) overnight HRV readings (\(percent)%)"
+    }
 }
 
 enum SleepGap: String, CaseIterable {
@@ -128,6 +158,7 @@ enum SleepGap: String, CaseIterable {
 
 struct CoverageDay: Identifiable {
     let id: Date
+    var beats: BeatCoverage?
     var sleepMinutes: Int?
     var sleepGap: SleepGap?
     var otherSleepMinutes = 0
@@ -167,6 +198,15 @@ struct CoverageReport {
     let sources: [CoverageMetric: [String: Int]]
     let unavailable: [CoverageMetric: String]
     let limitedSince: [CoverageMetric: Date]
+
+    var beatSummary: String {
+        let visible = days.compactMap(\.beats)
+        guard !visible.isEmpty else { return "No visible samples" }
+        guard unavailable[.sdnn] == nil else { return "Overnight HRV unavailable" }
+        return BeatCoverage(series: visible.reduce(0) { $0 + $1.series },
+                            matched: visible.reduce(0) { $0 + $1.matched },
+                            readings: visible.reduce(0) { $0 + $1.readings }).summary
+    }
 
     func observed(_ metric: CoverageMetric, minimum: Int = 1) -> Int {
         days.filter { ($0.counts[metric] ?? 0) >= minimum }.count
@@ -223,6 +263,10 @@ enum CoverageMath {
             if metric != .pulse { watch[metric] = samples.filter { $0.source.isWatch } }
         }
         let sleep = WatchHistory.sleep(asleep: watch[.sleep] ?? [], awake: input.awake, now: now, calendar: calendar)
+        let series = (input.heartbeat ?? []).filter {
+            $0.source.isWatch && $0.start < $0.end && $0.end <= period.end
+                && ($0.end > period.start || sleep.main[period.start]?.contains(where: $0.fallsWithin) == true)
+        }
         let pulse = input.unavailable[.pulse] == nil
             ? (input.samples[.pulse] ?? []).filter { $0.source != .manual && $0.start < now }.sorted { $0.start < $1.start }
             : []
@@ -264,6 +308,9 @@ enum CoverageMath {
             day.sleepMinutes = Int((main / 60).rounded())
             day.otherSleepMinutes = Int(((SleepWindows.duration(sleep.all[date] ?? []) - main) / 60).rounded())
             day.counts[.sleep] = 1
+            if !series.isEmpty {
+                day.beats = BeatCoverage.count(in: spans, series: series, sdnn: watch[.sdnn] ?? [])
+            }
             for metric in CoverageMetric.nightly where metric != .sleep && metric != .pulse {
                 day.counts[metric] = watch[metric]?.count { sample in
                     spans.contains { span in

@@ -17,7 +17,6 @@ struct CardioReader {
         let cached = try cache.observation()
         let saved = try cache.history(now: now, calendar: calendar)
         let refresh = cached?.needsRefresh(now: now, todayPeak: current.compactMap(\.peak).max(), calendar: calendar) ?? true
-        var history = saved ?? [:]
         let recent = calendar.date(byAdding: .day, value: -1, to: today)!
         let last = saved?.keys.max() ?? recent
         let since = refresh || saved == nil ? earliest : min(recent, max(earliest, last))
@@ -58,13 +57,9 @@ struct CardioReader {
         try Task.checkCancellation()
         let observed = refresh ? peak : cached?.value
         let anchor = CardioLoad.Anchor.select(observed: observed, age: age())
-        // Replace only successfully queried dates. A deleted workout cannot survive as a score.
-        if !rows.isEmpty && anchor != nil {
-            history = history.filter { $0.key < since }
-        }
-        for (date, sessions) in days {
-            history[date] = CardioLoad.Total(sessions, anchor: anchor).value
-        }
+        var history = anchor.map {
+            CardioLoad.replacing(saved ?? [:], since: since, with: days, anchor: $0)
+        } ?? [:]
         let report = CardioLoad.Report(today: current, anchor: anchor, history: history, now: now, calendar: calendar)
         history[today] = report.total.value
         if anchor != nil {

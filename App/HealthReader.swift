@@ -98,7 +98,9 @@ private struct DashboardQueries {
         let resting = try await measurements(.restingHeartRate, bpm, period, "resting heart rate")
         let sleeps: [HKCategorySample]? = try await samples(HKCategoryType(.sleepAnalysis), from: from, to: now)
         let effortStart = RatedWeek.start(now: now, calendar: calendar)
-        let workouts: [HKWorkout]? = try await samples(HKObjectType.workoutType(), from: effortStart, to: now)
+        // Include sessions that finish exactly at midnight on the first date.
+        let workouts: [HKWorkout]? = try await samples(HKObjectType.workoutType(), from: effortStart,
+                                                       to: nil, options: .strictEndDate)
         if sleeps == nil { failures.append("sleep") }
         if workouts == nil { failures.append("workouts") }
         let sleepRecords = (sleeps ?? []).compactMap(HealthRecords.sleep)
@@ -116,8 +118,25 @@ private struct DashboardQueries {
             [.traditionalStrengthTraining, .functionalStrengthTraining].contains(row.workoutActivityType)
         }
         let links = try await HealthRecords.workouts(history, store: store)
+        // A rest day at the left edge need not hide an otherwise complete history.
+        // Check one earlier end date, without fetching older ratings.
+        var earlierEnd: Date?
+        if !history.isEmpty && !history.contains(where: { calendar.isDate($0.endDate, inSameDayAs: effortStart) }) {
+            let predicate = HKQuery.predicateForSamples(withStart: nil, end: effortStart, options: .strictEndDate)
+            let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)],
+                                                sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+            do {
+                if let older = try await query.result(for: store).first, older.startDate < older.endDate {
+                    earlierEnd = older.endDate
+                }
+            } catch {
+                try Task.checkCancellation()
+                if (error as? HKError)?.code == .errorDatabaseInaccessible { throw error }
+                failures.append("workout history")
+            }
+        }
         let rated = workouts == nil ? nil : RatedWeek(workouts: history.compactMap { links.records[$0.uuid] },
-                                                     now: now, calendar: calendar)
+                                                     earlierEnd: earlierEnd, now: now, calendar: calendar)
         let timed = training.map { row in
             TimedWorkout(workout: links.records[row.uuid] ?? HealthRecords.record(row), source: HealthRecords.source(row))
         }
@@ -164,9 +183,10 @@ private struct DashboardQueries {
     private enum ReadError: Error { case unavailable }
 
     // Nil means a query failed. A successful empty response can also indicate restricted access.
-    private func samples<Sample: HKSample>(_ type: HKSampleType, from: Date, to: Date) async throws -> [Sample]? {
+    private func samples<Sample: HKSample>(_ type: HKSampleType, from: Date, to: Date?,
+                                           options: HKQueryOptions = []) async throws -> [Sample]? {
         try Task.checkCancellation()
-        let predicate = HKQuery.predicateForSamples(withStart: from, end: to)
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: to, options: options)
         let query = HKSampleQueryDescriptor(predicates: [.sample(type: type, predicate: predicate)],
                                              sortDescriptors: [])
         do {

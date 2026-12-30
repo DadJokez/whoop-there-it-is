@@ -94,6 +94,10 @@ enum HevyCSV {
     }
 
     static func decode(_ data: Data) throws -> [HevySession] {
+        try decodeLog(data, importedAt: .distantPast).workouts.map(\.session)
+    }
+
+    static func decodeLog(_ data: Data, importedAt: Date) throws -> HevyLog {
         guard let text = String(data: data, encoding: .utf8) else { throw ImportError.unreadable }
         let rows = try parse(text.replacingOccurrences(of: "\u{feff}", with: "", options: .anchored))
         guard let header = rows.first else { throw ImportError.missingColumns }
@@ -124,10 +128,10 @@ enum HevyCSV {
             return parsed
         }
 
-        // A Hevy workout has a row per set. Keep counts and volume separately
-        // so bodyweight sets count and timer-only cardio doesn't enter lifting load.
         struct Key: Hashable { let title: String; let start: Date; let end: Date }
-        var totals: [Key: (working: Int, loaded: Int, volume: Double)] = [:]
+        var sets: [Key: [String: [HevySet]]] = [:]
+        var order: [Key: [String]] = [:]
+        var ignoredRPE = 0
 
         for (index, row) in rows.dropFirst().enumerated() where row.contains(where: { !$0.isEmpty }) {
             guard row.count == header.count else { throw ImportError.invalidRow(index + 2) }
@@ -138,34 +142,42 @@ enum HevyCSV {
             let exercise = field("exercise_title")
             let repText = field("reps")
             let setType = field("set_type").lowercased()
-            guard !exercise.isEmpty, !repText.isEmpty, !["warmup", "warm-up", "warm_up"].contains(setType) else { continue }
+            let type: HevySetType = ["warm-up", "warm_up"].contains(setType) ? .warmup : HevySetType(rawValue: setType) ?? .other
+            guard !exercise.isEmpty, !repText.isEmpty else { continue }
             let name = exercise.lowercased()
             // A substring of “Throwing” or a cable rowing exercise is not a rowing machine.
             let ergNames = ["rowing", "rowing machine", "row erg", "rowerg", "rower", "indoor rowing"]
             guard !ergNames.contains(name) else { continue }
             guard let reps = Int(repText), reps >= 0,
                   let start = date(field("start_time")), let end = date(field("end_time")), end >= start else {
+                if type == .warmup { continue } // v1 skipped these rows before validation.
                 throw ImportError.invalidRow(index + 2)
             }
             guard reps > 0 else { continue }
             let title = field("title")
             let key = Key(title: title.isEmpty ? "Strength Training" : title, start: start, end: end)
-            var summary = totals[key] ?? (0, 0, 0)
-            summary.working += 1
             let kg = field("weight_kg")
             let pounds = field(poundColumn)
             let weight = kg.isEmpty ? Double(pounds) : Double(kg).map { $0 * 2.2046226218 }
-            if let weight, weight.isFinite, weight > 0, weight < 100_000, reps < 100_000 {
-                summary.loaded += 1
-                summary.volume += weight * Double(reps)
-            }
-            totals[key] = summary
+            let load = weight.flatMap { $0.isFinite && $0 > 0 && $0 < 100_000 && reps < 100_000 ? $0 : nil }
+            let text = field("rpe")
+            let rpe = Double(text).flatMap { $0.isFinite && (1...10).contains($0) ? $0 : nil }
+            if !text.isEmpty && rpe == nil { ignoredRPE += 1 }
+            if sets[key]?[exercise] == nil { order[key, default: []].append(exercise) }
+            let number = Int(field("set_index")) ?? (sets[key]?[exercise]?.count ?? 0)
+            let set = HevySet(index: number, type: type, reps: reps, pounds: load, rpe: rpe)
+            sets[key, default: [:]][exercise, default: []].append(set)
         }
-        guard !totals.isEmpty else { throw ImportError.noLiftingSessions }
-        return totals.map { key, value in
-            HevySession(title: key.title, start: key.start, end: key.end, workingSets: value.working,
-                         loadedSets: value.loaded, volumePounds: value.volume)
-        }.sorted { $0.start > $1.start }
+        let workouts = order.map { key, titles in
+            let exercises = titles.map { HevyExercise(title: $0, sets: sets[key]?[$0] ?? []) }
+            return HevyWorkout(title: key.title, start: key.start, end: key.end, exercises: exercises)
+        }.filter { $0.session.workingSets > 0 }.sorted {
+            if $0.start != $1.start { return $0.start > $1.start }
+            if $0.end != $1.end { return $0.end > $1.end }
+            return $0.title < $1.title
+        }
+        guard !workouts.isEmpty else { throw ImportError.noLiftingSessions }
+        return HevyLog(workouts: workouts, ignoredRPE: ignoredRPE, importedAt: importedAt)
     }
 
     private static func parse(_ text: String) throws -> [[String]] {

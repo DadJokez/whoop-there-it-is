@@ -2,6 +2,12 @@
 
 Use the iPhone paired with the Watch. No raw Health export, API key or Hevy CSV is needed. Keep any real readings and screenshots out of the repository.
 
+## Optional beat-to-beat probe
+
+Open 28-day data coverage and run Check Apple Health. Allow the optional heartbeat series category to test coverage. Under During sleep, read the Beat-to-beat series summary. Expand Nightly details to inspect the two counts. Report only the summary percentage on [issue #7](https://github.com/DadJokez/whoop-there-it-is/issues/7). If there are no visible samples, report that wording instead. Do not post screenshots or individual readings.
+
+Verify the rest of the audit still works with heartbeat access off. Close and reopen the sheet to check that the report is gone. This check counts series envelopes during main sleep and never opens individual beats.
+
 ## Scoring trial
 
 The scoring update built for iOS. Both development signatures, embedded profiles and the shared App Group were verified. The signed update installed in place. The following hardware checks are separate from the earlier data-flow trial and the synthetic results.

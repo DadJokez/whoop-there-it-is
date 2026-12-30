@@ -38,6 +38,14 @@ func checkRatedWeek() {
     let limited = report([session(33, 60, 8), session(0, 30, 5)])
     precondition(limited.thisWeek.total == 150 && limited.thisWeek.qualifier == nil)
     precondition(limited.typicalWeek.total == nil && limited.typicalWeek.reason == "Need 28 days of earlier workout history")
+    let afterRest = [session(33, 60, 8), session(0, 30, 5)]
+    let older = RatedWeek(workouts: afterRest, earlierEnd: day(90), now: now, calendar: calendar)
+    precondition(older.typicalWeek.total == 120 && older.typicalWeek.coverage == "1 of 1 workouts rated")
+    precondition(older.thisWeek.total == 150 && older.thisWeek.workouts == 1)
+    let tooRecent = RatedWeek(workouts: afterRest, earlierEnd: day(33), now: now, calendar: calendar)
+    precondition(tooRecent.typicalWeek.total == nil)
+    let firstDay = report([session(34, 30, 5, offset: 0)])
+    precondition(firstDay.typicalWeek.total == 37.5 && firstDay.typicalWeek.workouts == 1)
     let exact = report([session(6, 10, 8, offset: 0), session(34, 30, 5, offset: 0),
                         session(6, 5, 8, offset: -1), session(34, 30, 6, offset: -1)])
     precondition(exact.thisWeek.total == 80 && exact.typicalWeek.total == 47.5)
@@ -48,6 +56,10 @@ func checkRatedWeek() {
     let empty = report([])
     precondition(empty.thisWeek.total == nil && empty.thisWeek.reason == "No visible workouts" &&
                  empty.thisWeek.coverage == "0 of 0 workouts rated")
+    var pausedOut = session(3, 10, 9)
+    pausedOut.pauses = [DateInterval(start: pausedOut.start, end: pausedOut.end)]
+    let edges = report([session(0, 10, 0), session(1, 10, 11), session(2, 10, 1), session(4, 10, 10), pausedOut])
+    precondition(edges.thisWeek.total == 110 && edges.thisWeek.coverage == "2 of 5 workouts rated")
     let fractional = report([session(2, 0.5, 5), session(4, 0.5, 5)])
     precondition(fractional.thisWeek.total == 5)
     print("Rated week, full history, linked edits, estimates, pauses and local end-date attribution passed.")

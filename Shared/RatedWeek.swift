@@ -39,12 +39,13 @@ struct RatedWeek {
         calendar.date(byAdding: .day, value: -34, to: calendar.startOfDay(for: now))!
     }
 
-    init(workouts: [WorkoutRecord], now: Date, calendar: Calendar) {
+    init(workouts: [WorkoutRecord], earlierEnd: Date? = nil, now: Date, calendar: Calendar) {
         let today = calendar.startOfDay(for: now)
         let first = Self.start(now: now, calendar: calendar)
         let current = calendar.date(byAdding: .day, value: -6, to: today)!
         let valid = workouts.filter { $0.end <= now && $0.end > $0.start }
-        let enough = valid.contains { calendar.startOfDay(for: $0.end) <= first }
+        let enough = earlierEnd.map { $0 < first } == true ||
+            valid.contains { calendar.startOfDay(for: $0.end) <= first }
         thisWeek = Window(valid.filter { $0.end >= current }, weeks: 1)
         typicalWeek = Window(valid.filter { $0.end >= first && $0.end < current }, weeks: 4, enoughHistory: enough)
     }

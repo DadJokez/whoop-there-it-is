@@ -18,12 +18,18 @@ func checkCardio(now: Date, calendar: Calendar) throws {
     precondition(CardioLoad.Anchor.select(observed: 179, age: 40)?.source == .predicted)
     precondition(CardioLoad.Anchor.select(observed: 181, age: 40) == .init(value: 181, source: .observed))
     precondition(CardioLoad.Anchor.select(observed: nil, age: 31)?.value == 186.3)
+    precondition(CardioLoad.Anchor.select(observed: 180, age: 40) == anchor)
     let missing = CardioLoad.Total([], anchor: nil)
     precondition(missing.value == nil && missing.reason == "No intensity anchor yet")
     precondition(CardioLoad.Total([], anchor: anchor).reason == "No Watch workout recorded")
     for (index, bpm) in [90.0, 108, 126, 144, 162].enumerated() {
         precondition(CardioLoad.weight(bpm: bpm, maximum: 180) == index + 1)
         precondition(CardioLoad.weight(bpm: bpm - 0.01, maximum: 180) == index)
+    }
+    // 149.04 / 186.3 rounds just below 0.8 in binary floating point.
+    for (index, bpm) in [93.15, 111.78, 130.41, 149.04, 167.67].enumerated() {
+        precondition(CardioLoad.weight(bpm: bpm, maximum: 186.3) == index + 1)
+        precondition(CardioLoad.weight(bpm: bpm - 0.001, maximum: 186.3) == index)
     }
     let bins = Array(repeating: 117.0, count: 10) + Array(repeating: 153.0, count: 5) + [85, 85, 85]
     let points = bins.enumerated().map { sample(today, Double($0.offset * 60), $0.element) }
@@ -37,7 +43,12 @@ func checkCardio(now: Date, calendar: Calendar) throws {
     let boundary = CardioLoad.Session(row, pulse: Array(points.prefix(16)), now: now)!.measure(using: anchor)
     precondition(!boundary.partial && boundary.coveredMinutes == 16)
     let blank = CardioLoad.Session(row, pulse: [], now: now)!
-    precondition(CardioLoad.Total([blank], anchor: anchor).reason == "No visible workout pulse")
+    let unknown = CardioLoad.Total([blank], anchor: anchor)
+    precondition(unknown.measurement == .init(load: 0, coveredMinutes: 0, activeMinutes: 20))
+    precondition(unknown.measurement?.partial == true && unknown.value == nil && unknown.reason == "No visible workout pulse")
+    let easy = CardioLoad.Session(row, pulse: [sample(today, 20, 85)], now: now)!
+    let measuredZero = CardioLoad.Total([easy], anchor: anchor)
+    precondition(measuredZero.value?.load == 0 && measuredZero.value?.coveredMinutes == 1 && measuredZero.reason == nil)
     let paused = workout(today, 150, [.init(start: today.addingTimeInterval(30), duration: 60)])
     let samples = [sample(today, 0, 90), sample(today, 5, 108), sample(today, 10, 180), sample(today, 45, 180),
                    sample(today, 90, 144), sample(today, 120, 162), sample(today, 150, 200)]
@@ -68,6 +79,8 @@ func checkCardio(now: Date, calendar: Calendar) throws {
                    historical(day(1), 601, 2, 202)]
     precondition(CardioLoad.observed(invalid, now: now, calendar: calendar) == nil)
     precondition(CardioLoad.observed(invalid + [peak, historical(day(3), 610, 3, 180)], now: now, calendar: calendar) == 184)
+    let pausedLong = workout(today, 720, [.init(start: today.addingTimeInterval(120), duration: 180)])
+    precondition(CardioLoad.Session(pausedLong, pulse: samples, now: now)!.peak == nil)
     let cache = CardioLoad.Observation(value: 184, computed: day(30))
     precondition(!cache.needsRefresh(now: today, todayPeak: 184, calendar: calendar))
     precondition(cache.needsRefresh(now: today, todayPeak: 185, calendar: calendar))
@@ -82,6 +95,21 @@ func checkCardio(now: Date, calendar: Calendar) throws {
     history[day(28)] = score(30)
     let report = CardioLoad.Report(today: [session], anchor: anchor, history: history, now: now, calendar: calendar)
     precondition(report.usual == 30 && report.percentile == 70 && report.sessions[0].day == result)
+    let unanswered = CardioLoad.Report(today: [blank], anchor: anchor, history: history, now: now, calendar: calendar)
+    precondition(unanswered.percentile == nil && unanswered.sessions[0].day == unknown.measurement)
+    let removed = CardioLoad.replacing(history, since: day(2), with: [:], anchor: anchor)
+    precondition(removed[today] == nil && removed[day(1)] == nil && removed[day(2)] == nil && removed[day(3)] == score(40))
+
+    // Freeze both accepted widget envelopes. Cardio values stay in the app.
+    let snapshot = SignalSnapshot.preview(now: now, calendar: calendar)
+    let encoded = try JSONEncoder().encode(snapshot)
+    var envelope = try JSONSerialization.jsonObject(with: encoded) as! [String: Any]
+    precondition(Set(envelope.keys) == ["trainingUpdatedAt", "healthUpdatedAt", "recovery", "sleepMinutes",
+                                      "sleepDate", "training", "today"])
+    let current = envelope.removeValue(forKey: "today") as! [String: Any]
+    precondition(Set(current.keys) == ["day", "recovery", "watchMinutes", "recordedMinutes", "partial", "hideRecovery"])
+    let old = try JSONDecoder().decode(SignalSnapshot.self, from: JSONSerialization.data(withJSONObject: envelope))
+    precondition(old.today == nil && old.training == snapshot.training && old.recovery == snapshot.recovery)
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("cardio-checks-\(ProcessInfo.processInfo.processIdentifier)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
     defer { try? FileManager.default.removeItem(at: directory) }
