@@ -23,6 +23,22 @@ def review(number, verdict="PASS", **fields):
                  "body": f"**Verdict: {verdict}**\nReviewed the current change."}, **fields)
 
 
+class WorkflowTests(unittest.TestCase):
+    def test_only_trusted_label_jobs_can_publish_statuses(self):
+        # The fake API cannot catch a real 403 on PR labels. Check the job grants too.
+        path = Path(__file__).resolve().parents[1] / "workflows" / "claude-code-review.yml"
+        workflow = path.read_text()
+        for job in ("prepare", "review", "verdict"):
+            block = workflow.split(f"\n  {job}:\n", 1)[1].split("\n    steps:", 1)[0]
+            grants = block.split("\n    permissions:\n", 1)[1].splitlines()
+            writes = {line.strip() for line in grants if line.endswith(": write")}
+            expected = {"pull-requests: write"}
+            if job != "review":
+                expected.add("statuses: write")
+            self.assertEqual(writes, expected, job)
+            self.assertIn("      issues: read", grants, job)
+
+
 class GateTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
