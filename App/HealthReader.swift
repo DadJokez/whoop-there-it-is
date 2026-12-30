@@ -122,6 +122,7 @@ private struct DashboardQueries {
         // A rest day at the left edge need not hide an otherwise complete history.
         // Check one earlier end date, without fetching older ratings.
         var earlierEnd: Date?
+        var historyQueryFailed = false
         if !history.isEmpty && !history.contains(where: { calendar.isDate($0.endDate, inSameDayAs: effortStart) }) {
             let predicate = HKQuery.predicateForSamples(withStart: nil, end: effortStart, options: .strictEndDate)
             let query = HKSampleQueryDescriptor(predicates: [.workout(predicate)],
@@ -133,11 +134,13 @@ private struct DashboardQueries {
             } catch {
                 try Task.checkCancellation()
                 if (error as? HKError)?.code == .errorDatabaseInaccessible { throw error }
+                historyQueryFailed = true
                 failures.append("workout history")
             }
         }
         let rated = workouts == nil ? nil : RatedWeek(workouts: history.compactMap { links.records[$0.uuid] },
-                                                     earlierEnd: earlierEnd, now: now, calendar: calendar)
+                                                     earlierEnd: earlierEnd, historyQueryFailed: historyQueryFailed,
+                                                     effortIssue: links.effortIssue, now: now, calendar: calendar)
         let timed = training.map { row in
             TimedWorkout(workout: links.records[row.uuid] ?? HealthRecords.record(row), source: HealthRecords.source(row))
         }

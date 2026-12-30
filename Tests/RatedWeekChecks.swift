@@ -44,6 +44,19 @@ func checkRatedWeek() {
     precondition(older.thisWeek.total == 150 && older.thisWeek.workouts == 1)
     let tooRecent = RatedWeek(workouts: afterRest, earlierEnd: day(33), now: now, calendar: calendar)
     precondition(tooRecent.typicalWeek.total == nil)
+    // The earlier-only lookup excludes the exact boundary. An in-window session there counts below.
+    let boundary = RatedWeek(workouts: afterRest, earlierEnd: day(34), now: now, calendar: calendar)
+    precondition(boundary.typicalWeek.total == nil)
+    let failed = RatedWeek(workouts: afterRest, historyQueryFailed: true, now: now, calendar: calendar)
+    precondition(failed.thisWeek.total == 150 && failed.typicalWeek.total == nil)
+    precondition(failed.typicalWeek.reason == "Workout history query failed")
+    for issue in ["Effort query failed", "Requires iOS 18"] {
+        let unread = RatedWeek(workouts: [session(34, 5, nil), session(0, 5, nil)], effortIssue: issue,
+                               now: now, calendar: calendar)
+        precondition(unread.thisWeek.total == nil && unread.typicalWeek.total == nil)
+        precondition(unread.thisWeek.reason == issue && unread.typicalWeek.reason == issue)
+        precondition(unread.thisWeek.workouts == 1 && unread.typicalWeek.workouts == 1)
+    }
     let firstDay = report([session(34, 30, 5, offset: 0)])
     precondition(firstDay.typicalWeek.total == 37.5 && firstDay.typicalWeek.workouts == 1)
     let exact = report([session(6, 10, 8, offset: 0), session(34, 30, 5, offset: 0),
