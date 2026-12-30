@@ -11,15 +11,15 @@ Open `Lift-Signal-Handoff.md` first. The user wants a private iPhone widget for 
 
 ## Build, review and merge loop
 
-The issues linked from #2 are approved specs. No planning session is needed for them. Build them in the order #2 gives.
+Rob delegates the routine build, review, fix and merge loop to Codex and Claude. Work through #2 in dependency order. The existing v1 trial in #1 is the approved baseline described in `CLAUDE.md` §2. A fresh Claude review is still required.
 
 - One issue per pull request, branched from an up-to-date `main`, using the pull request template with `Closes #<issue>`.
-- Before pushing, run `bash Scripts/check.sh` and `bash Scripts/build-ios.sh`.
-- Every push is reviewed automatically against `CLAUDE.md` once `core-checks` passes. If the review requests changes, fix them on the same branch and push again. If you think a finding is wrong, say why in a comment on the pull request and stop work on it. Do not argue by re-pushing.
-- Rob has delegated merging. You may merge your own pull request when, and only when, both `core-checks` and `Claude verdict` are green on its current head commit: `gh pr merge <n> --squash --delete-branch`. Never use `--admin`. Never merge with a check missing, pending or red.
-- Never add or remove the labels `review-passed`, `needs-codex` or `needs-rob`. Never change `.github/**`, `CLAUDE.md` or this file, and never edit an issue's spec.
-- `needs-rob` on an issue or pull request means Rob decides. Leave it open and move to the next issue that does not depend on it.
+- Before pushing, run `bash Scripts/check.sh` and `bash Scripts/build-ios.sh`. For review tooling also run `python3 -B -m unittest discover -s .github/scripts`.
+- Stay with each PR through CI and Claude's review. Read the actual review for the current head. Fix failed checks and technical blockers on the same branch, add regression coverage, push and repeat without waiting for a prompt. For a disputed finding give evidence and request a fresh review. Do not keep retrying an unchanged rejection.
+- Resolve small, reversible implementation choices within the written scope. Document the choice, trade-off and tests in the PR for independent review. Prefer the written spec over a deviation. Escalate only decisions reserved in `CLAUDE.md` §7. Move on to independent work while a real hold is open.
+- If a review failed to start or finish, check the run and dispatch the trusted workflow from main with `gh workflow run claude-code-review.yml --ref main -f pr=<n>`. A former bot-only hold can be re-evaluated this way. Never change the review labels yourself. Never edit an issue's spec. Change review rules only when explicitly asked by Rob, in a separate rules-only PR.
+- Before merging, check the live PR and every linked issue for holds. Require a clean merge into main, green `core-checks` and `Claude verdict` and the latest workflow bot's exact PASS for the current commit. Never merge with a check missing, pending or red. Never use `--admin`. Use `gh pr merge <n> --squash --match-head-commit <sha>`. Retarget dependent PRs and check they stayed open before deleting a merged branch. Retest each child against main and require a fresh review before landing it.
 - A criterion that needs a physical iPhone or Watch goes under "Device checks still needed". Do not claim it.
-- If a spec is wrong or unclear, comment on the issue and move on.
-- If the gate itself is broken (no `Claude verdict` 30 minutes after `core-checks` passes), merge nothing. Build the next issue on a branch stacked on the previous one and open its pull request against that branch.
+- If a contradiction changes the product or makes an acceptance criterion impossible, document it on the issue and continue independent work.
+- If the gate is still broken 30 minutes after `core-checks` passes, merge nothing. Stack work on the prerequisite branch and open the PR against it.
 - When you stop, comment on #2 with what merged, what is open and why.
