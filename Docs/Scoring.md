@@ -39,6 +39,12 @@ The formula, equal weights, caps, thresholds and time windows are **product hypo
 
 ## Daily strain
 
+The card keeps three independent units. Watch minutes describe timed activity, cardio points describe Watch pulse during workouts and effort-minutes reflect personal ratings. The three never combine. A hard lift can have a high reported effort with modest cardio points. A gray tick marks the usual training day within each row. The dot shows today's position. Each scale is independent and has no target. Missing values carry a reason.
+
+For Watch minutes and effort-minutes the comparison is the median of at least five positive training days in the preceding 28 local dates. Today's data stays out. Watch minutes use the same time union as today on dates with a visible workout. A failed historical exercise query withholds that marker. Rated effort uses days with complete ratings, no overlaps and no sessions straddling midnight. Cardio points retain the separate comparison below. All three markers can be missing independently.
+
+The two weekly figures under effort-minutes use that same unit. They include only the available ratings, show coverage and may be available when the complete daily total is missing. The detail sheet shows per-session cardio points and pulse coverage when the Watch record matches uniquely. Ambiguous duplicates and other recorders never inherit a session's cardio points.
+
 [ActivityDay.swift](../Shared/ActivityDay.swift) keeps two units separate. One is automatic observed time. The other is an optional estimate of perceived work. There is no universal 0–21 goal. A high pulse receives no extra credit and a quiet wrist cannot turn a lift into an easy session.
 
 ### Watch minutes

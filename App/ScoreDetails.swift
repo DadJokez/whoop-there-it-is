@@ -143,6 +143,8 @@ struct ActivityDetails: View {
                         if let rank = report.percentile { Text("Today’s percentile · \(rank)") }
                     } else { Text("Usual needs five training days in the previous 28 days.") }
                 } else { Text("Cardio load unavailable. Refresh to retry.") }
+                Text("Each usual marker uses at least five qualifying training days in the last 28 days. Each row has its own units.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
                 Text("Heart-rate zones under-read lifting. Only Watch workouts count. Missing readings add no points.")
                     .font(.footnote).foregroundStyle(SignalStyle.muted)
             }
@@ -238,6 +240,22 @@ struct ActivityDetails: View {
             }
             if let usual = session.usualMinutes {
                 Text("Usual full session \(usual.durationLabel) · \(session.priorCount) previous workouts of this type")
+            }
+            if !session.watchRecorded {
+                Text("Cardio load needs a Watch-attributed workout.")
+            } else if let cardio, cardio.anchor != nil {
+                if let measured = cardio.measurement(for: session) {
+                    if measured.coveredMinutes > 0 {
+                        Text("\(measured.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                    } else {
+                        Text("No visible workout pulse")
+                    }
+                    Text(measured.coverageLabel)
+                } else {
+                    Text("Couldn’t identify one matching cardio record.")
+                }
+            } else {
+                Text(cardio?.total.reason ?? "Refresh for cardio load")
             }
             Text("Watch pulse in \(session.pulse.occupied) of \(session.pulse.possible) minute intervals")
             if let bpm = session.pulse.median {
