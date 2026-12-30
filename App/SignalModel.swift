@@ -98,8 +98,7 @@ final class SignalModel: ObservableObject {
     func fileImportFailed(_ error: Error) { notice = error.localizedDescription }
 
     func waitingForCheckIn(at date: Date) -> Bool {
-        let day = Calendar.current.startOfDay(for: date)
-        return checkInFirst && skippedDay != day && !checkIns.entries.contains { $0.day == day }
+        checkIns.shouldHideRecovery(enabled: checkInFirst, skippedDay: skippedDay, now: date, calendar: .current)
     }
 
     func setCheckInFirst(_ enabled: Bool) {
@@ -118,9 +117,12 @@ final class SignalModel: ObservableObject {
         guard !showSampleData, !working, (1...5).contains(value) else { return }
         do {
             // Read before writing. A protected file may have been unavailable at launch.
-            var log = try Self.readCheckIns()
-            log.record(value, snapshot: snapshot, now: .now, calendar: .current)
-            try JSONEncoder().encode(log).writePrivate(to: Self.checkInURL())
+            let now = Date.now
+            let hidden = waitingForCheckIn(at: now)
+            let store = try Self.checkInStore()
+            var log = try store.load()
+            log.record(value, snapshot: snapshot, blinded: hidden, now: now, calendar: .current)
+            try store.save(log)
             checkIns = log
             checkInIssue = nil
             skippedDay = nil
@@ -132,9 +134,7 @@ final class SignalModel: ObservableObject {
 
     func deleteCheckIns() {
         do {
-            try FileManager.default.removeItem(at: Self.checkInURL())
-        } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // There is nothing left to remove.
+            try Self.checkInStore().deleteAll()
         } catch {
             checkInIssue = "Couldn’t remove check-ins. Please try again."
             return
@@ -145,26 +145,14 @@ final class SignalModel: ObservableObject {
         updateVisibility()
     }
 
-    private static func checkInURL() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: true).appendingPathComponent("check-ins-v1.json")
-    }
-
-    private static func readCheckIns() throws -> CheckIns {
-        do {
-            return try JSONDecoder().decode(CheckIns.self, from: Data(contentsOf: checkInURL()))
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return CheckIns()
-        }
+    private static func checkInStore() throws -> CheckInStore {
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: true)
+        return CheckInStore(directory: directory)
     }
 
     private func loadCheckIns() {
-        do {
-            checkIns = try Self.readCheckIns()
-            checkInIssue = nil
-        } catch {
-            checkInIssue = "Couldn’t open saved check-ins. Unlock your iPhone and refresh."
-        }
+        checkInIssue = checkIns.refresh { try Self.checkInStore().load() }
     }
 
     private func updateVisibility() {
