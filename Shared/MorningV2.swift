@@ -117,14 +117,21 @@ enum MorningV2: MorningAlgorithm {
               let reading = current.hrv[series], let x = reading.lnValue else {
             return missing(.buildingBaseline, "Building HRV history · \(available.map(count).max() ?? 0) of 30")
         }
-        let established = recent.compactMap(\.bpm).count >= 30
+        // Keep missing dates in place until the lookback is selected. Only nights
+        // with both readings can support a percentile for a two-signal score.
+        let byDate = recent.map { night -> (log: Double, pulse: Double, k: Int)? in
+            guard let value = night.hrv[series], let log = value.lnValue, let rate = night.bpm else { return nil }
+            return (log, rate, value.samples.count)
+        }
+        let full = byDate.compactMap { $0 }
+        let established = full.count >= 30
+        let pairs = established ? full : byDate.suffix(28).compactMap { $0 }
+        guard pairs.count >= 14 else {
+            return missing(.buildingBaseline, "Building baseline · \(pairs.count) of 14")
+        }
         let window = established ? recent : Array(recent.suffix(28))
         let logs = window.compactMap { $0.hrv[series]?.lnValue }
         let pulses = window.compactMap(\.bpm)
-        let eligible = min(logs.count, pulses.count)
-        guard eligible >= 14 else {
-            return missing(.buildingBaseline, "Building baseline · \(eligible) of 14")
-        }
         let hrv = Baseline(logs, floor: 0.08)
         let pulse = Baseline(pulses, floor: 2)
         let hrvAudit = Reliability.hrv(window, series: series)
@@ -133,11 +140,9 @@ enum MorningV2: MorningAlgorithm {
         let rPulse = min(0.99, max(0.05, pulseAudit?.reliability ?? 0.90))
         let within = hrvAudit.map { sqrt($0.msw) } ?? 0.20
         func reliability(_ k: Int) -> Double { Reliability.spearmanBrown(icc, k: k)! }
-        let history = window.compactMap { night -> Double? in
-            guard let value = night.hrv[series], let log = value.lnValue, let rate = night.bpm else { return nil }
-            return (reliability(value.samples.count) * hrv.z(log) - rPulse * pulse.z(rate)) / 2
+        let history = pairs.map { pair in
+            (reliability(pair.k) * hrv.z(pair.log) - rPulse * pulse.z(pair.pulse)) / 2
         }
-        guard !history.isEmpty else { return missing(.buildingBaseline, "No nights with both signals") }
         let k = reading.samples.count
         let rHRV = reliability(k)
         let zHRV = hrv.z(x), zPulse = -pulse.z(bpm)

@@ -100,8 +100,18 @@ func checkMorningV2(now: Date, calendar: Calendar) throws {
     precondition(established.icc == 0.95 && established.rPulse == 0.99)
     let tooFew = ages.map { night($0, logs: $0 <= 29 ? [4, 4] : [], native: true) }
     precondition(V2.assess(current: night(native: true), prior: tooFew).reason == "Building HRV history · 29 of 30")
-    let separate = ages.map { night($0, logs: $0 <= 30 ? [4, 4] : [], pulse: $0 > 30 ? 55 : nil) }
-    precondition(V2.assess(current: current, prior: separate).reason == "No nights with both signals")
+    // Both signals have at least 30 readings. Only the overlap can support a rank.
+    func overlap(_ count: Int) -> V2.Result {
+        let history = ages.map { night($0, logs: $0 <= 30 ? [4, 4] : [], pulse: $0 <= count || $0 > 30 ? 55 : nil) }
+        return V2.assess(current: current, prior: history)
+    }
+    for count in [0, 1, 13] {
+        let insufficient = overlap(count)
+        precondition(insufficient.estimate == nil && insufficient.reason == "Building baseline · \(count) of 14")
+    }
+    precondition(overlap(14).estimate?.tier == .provisional && overlap(14).estimate?.paired == 14)
+    precondition(overlap(29).estimate?.tier == .provisional && overlap(29).estimate?.paired == 28)
+    precondition(overlap(30).estimate?.tier == .established && overlap(30).estimate?.paired == 30)
     for count in [29, 30] {
         let dual = ages.map { night($0, beats: $0 <= count ? [3, 3] : nil, native: true) }
         let trial = V2.assess(current: night(beats: [3, 3], native: true), prior: dual).estimate!
@@ -137,6 +147,9 @@ func checkMorningV2(now: Date, calendar: Calendar) throws {
     let gaps = ages.map { $0 <= 4 ? night($0, logs: [], pulse: nil) : night($0) }
     let sparse = V2.assess(current: current, prior: gaps).estimate!
     precondition(sparse.hrvTrend == nil && sparse.pulseTrend == nil)
+    let threeGaps = ages.map { $0 <= 3 ? night($0, logs: [], pulse: nil) : night($0) }
+    let fourValues = V2.assess(current: night(), prior: threeGaps).estimate!
+    precondition(fourValues.hrvTrend?.mean == 4 && fourValues.pulseTrend?.mean == 55)
     let period = ReplayPeriod(days: 90, now: now, calendar: calendar)
     let replayNights = (1...150).reversed().map { night($0) }
     let replay = try ReplayReport(period: period, nights: replayNights)
