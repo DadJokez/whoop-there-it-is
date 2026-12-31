@@ -4,6 +4,7 @@ extension CoverageReport {
     static func example(now: Date = .now, calendar: Calendar = .current) -> CoverageReport {
         let today = calendar.startOfDay(for: now)
         var input = AuditInput()
+        input.heartbeat = []
         func add(_ metric: CoverageMetric, at start: Date, duration: Double = 0,
                  source: CoverageSource = .ultra) {
             input.samples[metric, default: []].append(
@@ -21,6 +22,10 @@ extension CoverageReport {
                     add(.pulse, at: bed.addingTimeInterval(Double(i)))
                 }
                 if index % 6 != 0 { add(.sdnn, at: bed.addingTimeInterval(3600)) }
+                if index % 3 != 0 {
+                    input.heartbeat?.append(CoverageSample(start: bed.addingTimeInterval(3600),
+                                                           end: bed.addingTimeInterval(3660), source: .ultra))
+                }
                 if index % 4 != 0 { add(.sdnn, at: wake.addingTimeInterval(-3600)) }
                 if index % 8 != 0 { add(.temperature, at: bed, duration: duration) }
                 add(.respiration, at: bed.addingTimeInterval(2700))

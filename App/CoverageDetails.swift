@@ -119,6 +119,8 @@ struct CoverageDetails: View {
             ForEach(CoverageMetric.nightly.filter { $0 != .sleep }) { metric in
                 metricRow(metric, denominator: hours.count, color: SignalStyle.blue)
             }
+            Text("Beat-to-beat series").font(.subheadline.bold())
+            note(report.beatSummary)
             sleepSources
         }
         disclosure("Nightly details") {
@@ -133,6 +135,11 @@ struct CoverageDetails: View {
                         note("Other sleep · \(day.otherSleepMinutes.durationLabel) outside the main window")
                     }
                     note("SDNN \(samples(.sdnn, day)) · RMSSD \(samples(.rmssd, day))")
+                    if let counts = day.beats {
+                        let matches = report.unavailable[.sdnn] == nil
+                            ? "\(counts.matched) of \(counts.readings) HRV readings matched" : "HRV unavailable"
+                        note("Beat-to-beat series · \(counts.series) · \(matches)")
+                    } else { note("Beat-to-beat series · No visible samples") }
                 } else if let gap = day.sleepGap {
                     note(gap.rawValue)
                     if day.earlyWatchPulse { note("Watch pulse was visible between midnight and 6 a.m.") }

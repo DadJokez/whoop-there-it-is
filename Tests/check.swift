@@ -16,6 +16,8 @@ struct Check {
         checkActivity(now: now, calendar: calendar)
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
+        try checkHevyLog(now: now, calendar: calendar)
+        try checkWeeklySets()
         let today = calendar.startOfDay(for: now)
         let history = (1...21).map {
             RecoveryDay(date: calendar.date(byAdding: .day, value: -$0, to: today)!,
