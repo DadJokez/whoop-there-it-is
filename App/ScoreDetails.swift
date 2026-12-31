@@ -192,8 +192,11 @@ struct ActivityDetails: View {
                     .font(.footnote).foregroundStyle(SignalStyle.muted)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? "No timed Watch activity yet")
+                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? activity.watchTimeNote ?? "Refresh for Watch activity")
                     .font(.system(.title, design: .rounded, weight: .bold)).foregroundStyle(SignalStyle.amber)
+                if activity.watchMinutes != nil, let note = activity.watchTimeNote {
+                    Text(note).font(.caption).foregroundStyle(SignalStyle.amber)
+                }
                 Text("We count Watch workout time and timed Watch exercise once. This measures time, so a higher heart rate adds no extra minutes.")
                 if let watch = activity.watchMinutes {
                     let workouts = Int((activity.watchWorkoutSeconds / 60).rounded())

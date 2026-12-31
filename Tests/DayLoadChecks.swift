@@ -93,6 +93,15 @@ func checkDayLoad(now: Date, calendar: Calendar) throws {
     let overlap = report([session, session])
     let both = activity([row, row])
     let minutes = activity([workout(0, 20, rating: nil)])
+    precondition(activity([]).watchTimeNote == "No timed Watch activity visible")
+    precondition(minutes.watchTimeNote == nil)
+    let failedWorkouts = ActivityDay.calculate(workouts: [], exercise: [], steps: [], flights: [],
+        pulse: emptyPulse, now: now, calendar: calendar, workoutReadFailed: true)
+    precondition(failedWorkouts.watchMinutes == nil && failedWorkouts.watchTimeNote == "Couldn’t read Watch activity. Refresh to retry.")
+    precondition(failedWorkouts.missingEffort == "Couldn’t read workouts. Refresh to retry.")
+    let partialTime = ActivityDay.calculate(workouts: [row], exercise: [], steps: [], flights: [],
+        pulse: emptyPulse, now: now, calendar: calendar, exerciseReadFailed: true)
+    precondition(partialTime.watchMinutes == 20 && partialTime.watchTimeNote == "Partial · some activity couldn’t be read")
     precondition(minutes.watchMinutes == 20 && minutes.reportedLoad == nil && minutes.missingEffort != nil)
     precondition(both.reportedLoad == nil && both.missingEffort == "Overlapping workouts")
     precondition(unanchored.total.reason == "No intensity anchor yet" && unanchored.sessions.isEmpty)
@@ -111,8 +120,10 @@ func checkDayLoad(now: Date, calendar: Calendar) throws {
     for unit in ["Watch minutes", "Cardio points", "Effort-minutes"] {
         let lane = DayLoadLane(unit: unit, value: 20, usual: 30, reason: "Missing")
         precondition(lane.spoken == "20 \(unit). Usual 30 \(unit)")
-        let gap = DayLoadLane(unit: unit, value: nil, usual: nil, reason: "Missing")
+        let gap = DayLoadLane(unit: unit, value: nil, usual: 30, reason: "Missing")
         precondition(gap.spoken == "\(unit). Missing")
+        let unknown = DayLoadLane(unit: unit, value: 20, usual: 0, reason: "Missing")
+        precondition(unknown.spoken == "20 \(unit)")
     }
 
     let export = CommandLine.arguments.contains("--render-day-load")

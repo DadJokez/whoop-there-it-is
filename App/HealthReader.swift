@@ -190,7 +190,9 @@ private struct DashboardQueries {
             failures.append("v2 history")
         }
         let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
-                                             flights: flights, pulse: pulse, now: now, calendar: calendar)
+                                             flights: flights, pulse: pulse, now: now, calendar: calendar,
+                                             workoutReadFailed: workouts == nil,
+                                             exerciseReadFailed: failures.contains("exercise time"))
         var priorExercise: [VitalSample]?
         if timed.contains(where: { $0.workout.start < today }) {
             let start = calendar.date(byAdding: .day, value: -28, to: today)!

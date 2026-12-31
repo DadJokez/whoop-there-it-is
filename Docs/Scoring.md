@@ -77,6 +77,8 @@ Today’s log readings [3.92, 4.05, 3.98] and pulse 53 give x = 3.98. HRV center
 
 The card keeps three independent units. Watch minutes describe timed activity, cardio points describe Watch pulse during workouts and effort-minutes reflect personal ratings. The three never combine. A hard lift can have a high reported effort with modest cardio points. A gray tick marks the usual training day within each row. The dot shows today's position. Each scale is independent and has no target. Missing values carry a reason.
 
+If today's workout or exercise read fails, the card marks any available Watch minutes as partial. When neither source supplies minutes, it distinguishes a read failure from a successful query with no visible timed activity. A successful empty response can also reflect limited access. VoiceOver announces a usual value only when the row shows its marker.
+
 For Watch minutes and effort-minutes the comparison is the median of at least five positive training days in the preceding 28 local dates. Today's data stays out. Watch minutes use the same time union as today on dates with a visible workout. A failed historical exercise query withholds that marker. Rated effort uses days with complete ratings, no overlaps and no sessions straddling midnight. Cardio points retain the separate comparison below. All three markers can be missing independently.
 
 The two weekly figures under effort-minutes use that same unit. They include only the available ratings, show coverage and may be available when the complete daily total is missing. The detail sheet shows per-session cardio points and pulse coverage when the Watch record matches uniquely. Ambiguous duplicates and other recorders never inherit a session's cardio points.

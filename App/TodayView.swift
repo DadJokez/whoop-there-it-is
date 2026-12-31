@@ -120,7 +120,8 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 12) {
             heading("Daily strain", "figure.strengthtraining.traditional", SignalStyle.amber)
             DayLoadLane(unit: "Watch minutes", value: today?.watchMinutes.map(Double.init),
-                        usual: usual?.watchMinutes, reason: "No timed Watch activity yet")
+                        usual: usual?.watchMinutes, reason: activity?.watchTimeNote ?? "Refresh for Watch activity",
+                        note: today?.watchMinutes == nil ? nil : activity?.watchTimeNote)
             DayLoadLane(unit: "Cardio points", value: cardio?.total.value?.load, usual: cardio?.usual,
                         reason: cardio?.total.reason ?? "Refresh for cardio load",
                         note: cardio?.total.measurement?.partial == true ? "Partial · lower bound" : nil)
@@ -189,7 +190,7 @@ struct DayLoadLane: View {
     var spoken: String {
         var parts = [value.map { "\(amount($0)) \(unit)" } ?? "\(unit). \(reason)"]
         if let note { parts.append(note) }
-        if let usual { parts.append("Usual \(amount(usual)) \(unit)") }
+        if value != nil, let usual, usual > 0 { parts.append("Usual \(amount(usual)) \(unit)") }
         return parts.joined(separator: ". ")
     }
 
