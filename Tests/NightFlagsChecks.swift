@@ -107,6 +107,8 @@ func checkNightFlags(now: Date, calendar: Calendar) throws {
             precondition(a.score != nil && a.score == b.score && a.floorBound == b.floorBound && a.abstain == b.abstain)
         }
     }
-    precondition(ScoreExample.shared.flags.vitalsElevated && ScoreExample.shared.morning.score == 75)
+    let example = ScoreExample(reference: now, calendar: calendar)
+    precondition(example.flags.vitalsElevated && example.morning.score == 75 && example.trial.estimate != nil)
+    precondition(ReplayReport.registered.map { $0.id }.contains("morning-v2"))
     print("Short recordings, gaps, optional overnight vitals, threshold edges and score isolation passed.")
 }

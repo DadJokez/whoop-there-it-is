@@ -84,7 +84,7 @@ struct MorningDetails: View {
                     Text("We require at least 3 hours of recorded sleep. Two Watch HRV samples must be at least 15 minutes apart. Daytime readings never fill a gap.")
                     Text("We take the median pulse in each 15-minute interval, then the median of those values. We need half the intervals and at least one in every third.")
                     Text("We compare each signal with its own nightly median. One typical spread is worth 12.5 points. The spread is 1.4826 × the median absolute deviation, with floors of 0.08 for log HRV and 2 bpm for pulse.")
-                    Text("These are trial settings. This score cannot tell whether your muscles have recovered.")
+                    Text("This trial score compares your overnight readings with your own history. It can’t measure muscle fatigue.")
                 }
                 .padding(.top, 8).font(.footnote).foregroundStyle(SignalStyle.muted)
             }
@@ -118,16 +118,85 @@ struct MorningDetails: View {
     }
 }
 
+struct MorningTrialDetails: View {
+    let trial: MorningV2.Result?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("v2 trial").font(.headline)
+            if let value = trial?.estimate {
+                Text("\(value.tier.rawValue) · \(value.series == .sdnn ? "SDNN" : "Beat RMSSD")")
+                    .font(.subheadline.bold())
+                Text("\(value.score) · band \(value.low)–\(value.high)").font(.title2.bold())
+                Text("Better than about \(value.score)% of your last \(value.paired) nights with both readings.")
+                Text("The band estimates HRV sampling noise only. It omits pulse uncertainty.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+                reliability("HRV", value.rHRV, fallback: value.defaultHRV)
+                reliability("Pulse", value.rPulse, fallback: value.defaultPulse)
+                trend("HRV", value.hrvTrend, inverse: false)
+                trend("Pulse", value.pulseTrend, inverse: true)
+                if value.hrvHigh { Text("HRV unusually high for you").font(.subheadline.bold()) }
+                if !value.floors.isEmpty {
+                    Text("Minimum spread used for \(value.floors.sorted().joined(separator: " and ")).")
+                        .font(.footnote)
+                }
+            } else {
+                Text(trial?.reason ?? "Refresh for the v2 comparison.")
+            }
+        }
+    }
+
+    private func reliability(_ signal: String, _ value: Double, fallback: Bool) -> some View {
+        let number = value.formatted(.number.precision(.fractionLength(2)))
+        return LabeledContent("\(signal) reliability", value: number + (fallback ? " · default" : ""))
+    }
+
+    private func trend(_ signal: String, _ trend: MorningV2.Trend?, inverse: Bool) -> some View {
+        LabeledContent("\(signal) · 7 nights") {
+            if let trend {
+                let higher = inverse ? trend.delta < 0 : trend.delta > 0
+                Text(trend.state.rawValue + (trend.state == .within ? "" : (higher ? " · higher" : " · lower")))
+            } else { Text("Need 4 nights") }
+        }
+    }
+}
+
 struct ActivityDetails: View {
     let activity: ActivityDay?
     let today: TodaySignal?
+    let cardio: CardioLoad.Report?
+    let ratedWeek: RatedWeek?
     let effortIssue: String?
 
     var body: some View {
         if let activity {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Cardio load").font(.headline)
+                if let report = cardio {
+                    if let day = report.total.value {
+                        Text("\(day.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                            .font(.title2.bold())
+                    } else { Text(report.total.reason ?? "Cardio load unavailable") }
+                    if let measurement = report.total.measurement { Text(measurement.coverageLabel) }
+                    if let anchor = report.anchor {
+                        Text("\(anchor.source.rawValue) intensity anchor · \(anchor.value.formatted(.number.precision(.fractionLength(0...1)))) bpm")
+                    }
+                    if let usual = report.usual {
+                        Text("Usual training day · \(usual.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                        if let rank = report.percentile { Text("Today’s percentile · \(rank)") }
+                    } else { Text("Usual needs five training days in the previous 28 days.") }
+                } else { Text("Cardio load unavailable. Refresh to retry.") }
+                Text("Each usual marker uses at least five qualifying training days in the last 28 days. Each row has its own units.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+                Text("Heart-rate zones under-read lifting. Only Watch workouts count. Missing readings add no points.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+            }
             VStack(alignment: .leading, spacing: 10) {
-                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? "No timed Watch activity yet")
+                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? activity.watchTimeNote ?? "Refresh for Watch activity")
                     .font(.system(.title, design: .rounded, weight: .bold)).foregroundStyle(SignalStyle.amber)
+                if activity.watchMinutes != nil, let note = activity.watchTimeNote {
+                    Text(note).font(.caption).foregroundStyle(SignalStyle.amber)
+                }
                 Text("We count Watch workout time and timed Watch exercise once. This measures time, so a higher heart rate adds no extra minutes.")
                 if let watch = activity.watchMinutes {
                     let workouts = Int((activity.watchWorkoutSeconds / 60).rounded())
@@ -160,6 +229,15 @@ struct ActivityDetails: View {
                     Text("Watch counts give context without adding time twice.").font(.footnote).foregroundStyle(SignalStyle.muted)
                 }
             }
+            if let ratedWeek {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Weekly rated effort").font(.headline)
+                    effortWindow("This week", ratedWeek.thisWeek)
+                    effortWindow("Typical week", ratedWeek.typicalWeek)
+                    Text("Each workout counts on the day it ended. Typical is the weekly average over the previous four weeks.")
+                        .font(.footnote).foregroundStyle(SignalStyle.muted)
+                }
+            }
             if !activity.sessions.isEmpty {
                 if let total = activity.reportedLoad {
                     Text("\(total) effort-minutes").font(.title3.bold()).foregroundStyle(SignalStyle.amber)
@@ -175,6 +253,17 @@ struct ActivityDetails: View {
                 .font(.footnote).foregroundStyle(SignalStyle.muted)
         } else {
             Text(today == nil ? "Refresh for today’s activity." : "Saved summary. Refresh for session details.")
+        }
+    }
+
+    private func effortWindow(_ label: String, _ window: RatedWeek.Window) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.subheadline.bold())
+            if let total = window.total {
+                Text("\(total.formatted(.number.precision(.fractionLength(0...1)))) effort-minutes")
+            } else { Text(window.reason ?? "Unavailable") }
+            Text([window.coverage, window.qualifier].compactMap { $0 }.joined(separator: " · "))
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
         }
     }
 
@@ -197,6 +286,22 @@ struct ActivityDetails: View {
             }
             if let usual = session.usualMinutes {
                 Text("Usual full session \(usual.durationLabel) · \(session.priorCount) previous workouts of this type")
+            }
+            if !session.watchRecorded {
+                Text("Cardio load needs a Watch-attributed workout.")
+            } else if let cardio, cardio.anchor != nil {
+                if let measured = cardio.measurement(for: session) {
+                    if measured.coveredMinutes > 0 {
+                        Text("\(measured.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                    } else {
+                        Text("No visible workout pulse")
+                    }
+                    Text(measured.coverageLabel)
+                } else {
+                    Text("Couldn’t identify one matching cardio record.")
+                }
+            } else {
+                Text(cardio?.total.reason ?? "Refresh for cardio load")
             }
             Text("Watch pulse in \(session.pulse.occupied) of \(session.pulse.possible) minute intervals")
             if let bpm = session.pulse.median {

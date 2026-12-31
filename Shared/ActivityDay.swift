@@ -37,8 +37,16 @@ struct ActivityDay {
     /// Watch-only time includes exercise recorded during a third-party session.
     /// Unverified workout envelopes can explain that time, never increase it.
     let watchSeconds: TimeInterval
+    let workoutReadFailed: Bool
+    let exerciseReadFailed: Bool
 
     var watchMinutes: Int? { Self.minutes(watchSeconds) }
+    var watchTimeNote: String? {
+        if workoutReadFailed || exerciseReadFailed {
+            return watchMinutes == nil ? "Couldn’t read Watch activity. Refresh to retry." : "Partial · some activity couldn’t be read"
+        }
+        return watchMinutes == nil ? "No timed Watch activity visible" : nil
+    }
     var workoutMinutes: Int? { Self.minutes(watchWorkoutSeconds + additionalWorkoutSeconds) }
     var recordedMinutes: Int? {
         Self.minutes(watchWorkoutSeconds + additionalWorkoutSeconds + (outsideSeconds ?? 0))
@@ -56,20 +64,61 @@ struct ActivityDay {
         return Int(total.rounded())
     }
 
+    var missingEffort: String? {
+        if workoutReadFailed { return "Couldn’t read workouts. Refresh to retry." }
+        if sessions.isEmpty { return "No visible workouts" }
+        if hasOverlap { return "Overlapping workouts" }
+        if sessions.contains(where: { $0.secondsToday != SleepWindows.duration($0.workout.activeIntervals) }) {
+            return "A session spans midnight"
+        }
+        if sessions.contains(where: { !$0.workout.ratings.isEmpty && $0.workout.rating == nil }) {
+            return "Conflicting ratings"
+        }
+        return reportedLoad == nil ? "Missing workout ratings" : nil
+    }
+
+    /// Reuse the same daily timeline for the prior 28 dates. A training day
+    /// needs a workout. Watch time also needs independent Watch attribution.
+    struct Usual {
+        let watchMinutes: Double?
+        let effortMinutes: Double?
+
+        init(workouts: [TimedWorkout], exercise: [VitalSample]?, now: Date, calendar: Calendar) {
+            let today = calendar.startOfDay(for: now)
+            var minutes: [Double] = [], effort: [Double] = []
+            for offset in -28 ..< 0 {
+                let date = calendar.date(byAdding: .day, value: offset, to: today)!
+                let end = calendar.date(byAdding: .day, value: 1, to: date)!
+                let rows = workouts.filter { $0.workout.start < end && $0.workout.end > date }
+                guard !rows.isEmpty else { continue }
+                let movement = (exercise ?? []).filter { $0.observation.start < end && $0.observation.end > date }
+                let day = ActivityDay.calculate(workouts: rows, exercise: movement, steps: [], flights: [],
+                                                pulse: WatchPulse([], now: now), now: now, calendar: calendar, on: date)
+                guard !day.sessions.isEmpty else { continue }
+                if let value = day.watchMinutes, exercise != nil { minutes.append(Double(value)) }
+                if let value = day.reportedLoad, value > 0 { effort.append(Double(value)) }
+            }
+            watchMinutes = minutes.count >= 5 ? RecoveryMath.median(minutes) : nil
+            effortMinutes = effort.count >= 5 ? RecoveryMath.median(effort) : nil
+        }
+    }
+
     private static func minutes(_ seconds: TimeInterval) -> Int? {
         seconds > 0 ? max(1, Int((seconds / 60).rounded())) : nil
     }
 
     static func calculate(workouts: [TimedWorkout], exercise: [VitalSample], steps: [VitalSample],
-                          flights: [VitalSample], pulse: WatchPulse, now: Date, calendar: Calendar) -> ActivityDay {
-        let today = calendar.startOfDay(for: now)
-        let day = DateInterval(start: today, end: now)
+                          flights: [VitalSample], pulse: WatchPulse, now: Date, calendar: Calendar,
+                          on date: Date? = nil, workoutReadFailed: Bool = false,
+                          exerciseReadFailed: Bool = false) -> ActivityDay {
+        let today = calendar.startOfDay(for: date ?? now)
+        let day = DateInterval(start: today, end: min(now, calendar.date(byAdding: .day, value: 1, to: today)!))
         let start = calendar.date(byAdding: .day, value: -28, to: today)!
         let eligible = workouts.filter {
             $0.source != .manual && $0.workout.start < $0.workout.end && $0.workout.end <= now
                 && $0.workout.end > start
         }
-        let recent = eligible.filter { $0.workout.end > today }.sorted {
+        let recent = eligible.filter { $0.workout.end > today && $0.workout.start < day.end }.sorted {
             if $0.workout.end != $1.workout.end { return $0.workout.end > $1.workout.end }
             if $0.workout.start != $1.workout.start { return $0.workout.start > $1.workout.start }
             return $0.workout.recorder < $1.workout.recorder
@@ -124,7 +173,8 @@ struct ActivityDay {
                            unplacedExercise: unknown,
                            steps: total(WatchHistory.distinct(steps, now: now), during: day),
                            flights: total(WatchHistory.distinct(flights, now: now), during: day),
-                           hasOverlap: SleepWindows.duration(all) - time > 0.001, watchSeconds: automatic)
+                           hasOverlap: SleepWindows.duration(all) - time > 0.001, watchSeconds: automatic,
+                           workoutReadFailed: workoutReadFailed, exerciseReadFailed: exerciseReadFailed)
     }
 
     // Only add disjoint cumulative samples contained in the current local day.

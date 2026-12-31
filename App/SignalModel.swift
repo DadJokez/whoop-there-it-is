@@ -17,20 +17,21 @@ final class SignalModel: ObservableObject {
     @Published var showSampleData = false
 
     private let health = HealthReader()
-    private var hevy: HevyLibrary?
+    @Published private(set) var hevy: HevyLibrary?
+    private var retryHevyLoad = false
     private(set) var currentHealth: HealthReader.Readings?
     private var refreshTask: Task<Void, Never>?
     private var waitingForHealthChange = false
 
-    struct HevyLibrary: Codable {
-        let sessions: [HevySession]
-        let importedAt: Date
+    private func loadHevy() {
+        do {
+            hevy = try HevyStore.local().load()
+            retryHevyLoad = false
+        } catch { retryHevyLoad = true }
     }
 
     init() {
-        if let url = try? Self.hevyURL(), let data = try? Data(contentsOf: url) {
-            hevy = try? JSONDecoder().decode(HevyLibrary.self, from: data)
-        }
+        loadHevy()
         loadCheckIns()
         // A skip should last through a same-day relaunch without saving a
         // check-in. The visibility flag already belongs to the local day.
@@ -82,24 +83,27 @@ final class SignalModel: ObservableObject {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let sessions = try await Task.detached(priority: .userInitiated) {
-                try HevyCSV.decode(Data(contentsOf: url))
+            let library = try await Task.detached(priority: .userInitiated) {
+                let log = try HevyCSV.decodeLog(Data(contentsOf: url), importedAt: .now)
+                try HevyStore.local().replace(log)
+                return HevyLibrary(log: log)
             }.value
-            let library = HevyLibrary(sessions: sessions, importedAt: .now)
-            try JSONEncoder().encode(library).writePrivate(to: Self.hevyURL())
             hevy = library
+            retryHevyLoad = false
             // Coalesce a concurrent change. An import cannot refresh the age of a cached Health result.
             await refresh(healthChanged: true)
-        } catch {
+            notice = [notice, library.detail].compactMap { $0 }.joined(separator: " · ")
+        } catch let error as HevyCSV.ImportError {
             notice = error.localizedDescription
+        } catch {
+            notice = "Couldn’t save that import. Unlock your iPhone and retry."
         }
     }
 
     func fileImportFailed(_ error: Error) { notice = error.localizedDescription }
 
     func waitingForCheckIn(at date: Date) -> Bool {
-        let day = Calendar.current.startOfDay(for: date)
-        return checkInFirst && skippedDay != day && !checkIns.entries.contains { $0.day == day }
+        checkIns.shouldHideRecovery(enabled: checkInFirst, skippedDay: skippedDay, now: date, calendar: .current)
     }
 
     func setCheckInFirst(_ enabled: Bool) {
@@ -118,9 +122,13 @@ final class SignalModel: ObservableObject {
         guard !showSampleData, !working, (1...5).contains(value) else { return }
         do {
             // Read before writing. A protected file may have been unavailable at launch.
-            var log = try Self.readCheckIns()
-            log.record(value, snapshot: snapshot, now: .now, calendar: .current)
-            try JSONEncoder().encode(log).writePrivate(to: Self.checkInURL())
+            let now = Date.now
+            let hidden = waitingForCheckIn(at: now)
+            let store = try Self.checkInStore()
+            var log = try store.load()
+            log.record(value, snapshot: snapshot, trial: currentHealth?.trial,
+                       blinded: hidden, now: now, calendar: .current)
+            try store.save(log)
             checkIns = log
             checkInIssue = nil
             skippedDay = nil
@@ -132,9 +140,7 @@ final class SignalModel: ObservableObject {
 
     func deleteCheckIns() {
         do {
-            try FileManager.default.removeItem(at: Self.checkInURL())
-        } catch let error as CocoaError where error.code == .fileNoSuchFile {
-            // There is nothing left to remove.
+            try Self.checkInStore().deleteAll()
         } catch {
             checkInIssue = "Couldn’t remove check-ins. Please try again."
             return
@@ -145,26 +151,14 @@ final class SignalModel: ObservableObject {
         updateVisibility()
     }
 
-    private static func checkInURL() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: true).appendingPathComponent("check-ins-v1.json")
-    }
-
-    private static func readCheckIns() throws -> CheckIns {
-        do {
-            return try JSONDecoder().decode(CheckIns.self, from: Data(contentsOf: checkInURL()))
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return CheckIns()
-        }
+    private static func checkInStore() throws -> CheckInStore {
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                    appropriateFor: nil, create: true)
+        return CheckInStore(directory: directory)
     }
 
     private func loadCheckIns() {
-        do {
-            checkIns = try Self.readCheckIns()
-            checkInIssue = nil
-        } catch {
-            checkInIssue = "Couldn’t open saved check-ins. Unlock your iPhone and refresh."
-        }
+        checkInIssue = checkIns.refresh { try Self.checkInStore().load() }
     }
 
     private func updateVisibility() {
@@ -179,6 +173,7 @@ final class SignalModel: ObservableObject {
         defer { working = false }
         let now = Date.now
         if checkInIssue != nil { loadCheckIns() }
+        if retryHevyLoad { loadHevy() }
         if healthRequested {
             do {
                 guard health.available else { throw CocoaError(.fileReadUnknown) }
@@ -229,10 +224,6 @@ final class SignalModel: ObservableObject {
         }
     }
 
-    private static func hevyURL() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: true).appendingPathComponent("hevy-summary-v1.json")
-    }
 }
 
 @MainActor

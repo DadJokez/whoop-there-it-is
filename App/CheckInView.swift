@@ -71,6 +71,12 @@ struct CheckInView: View {
                 Text("We save the scores available at check-in. Later syncs and edits leave those scores alone. A few days or seeing the score first can skew the comparison.")
                     .font(.footnote).foregroundStyle(SignalStyle.muted)
             }
+            if !model.checkIns.entries.isEmpty {
+                CheckInAnalysis(entries: model.checkIns.entries)
+                if let log = model.hevy?.log {
+                    LiftingAnalysis(workouts: log.workouts, entries: model.checkIns.entries)
+                }
+            }
             Text("Check-ins stay on this iPhone, outside Health and the widget. You can hide recovery before checking in from Settings.")
                 .font(.footnote).foregroundStyle(SignalStyle.muted)
             if !model.checkIns.entries.isEmpty || model.checkInIssue != nil {
@@ -90,6 +96,111 @@ struct CheckInView: View {
                 Text(title + " · \(result.count) " + (result.count == 1 ? "day" : "days")).font(.subheadline.bold())
                 Text("Morning \(new)   Original \(old)").font(.subheadline.monospacedDigit())
             }
+        }
+    }
+}
+
+private struct CheckInAnalysis: View {
+    let entries: [CheckIn]
+    @State private var rows: [Association.Row]?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Feeling and score · All history").font(.headline)
+            if let rows {
+                if rows.isEmpty { Text("No paired mornings yet.") }
+                AssociationTable(rows: rows)
+            } else { ProgressView("Comparing mornings…") }
+            Text(Association.caveat).font(.footnote).foregroundStyle(SignalStyle.muted)
+        }
+        .privacySensitive()
+        .task(id: entries) {
+            rows = nil
+            let values = entries
+            let calendar = Calendar.current
+            let worker = Task.detached(priority: .userInitiated) {
+                try Association.checkIns(values, calendar: calendar)
+            }
+            let result = await withTaskCancellationHandler {
+                try? await worker.value
+            } onCancel: { worker.cancel() }
+            if !Task.isCancelled { rows = result ?? [] }
+        }
+    }
+}
+
+struct AssociationTable: View {
+    let rows: [Association.Row]
+    var smallSampleNote = Association.guidance
+
+    var body: some View {
+        ForEach(rows, id: \.id) { row in
+            Text(row.id).font(.subheadline.bold())
+            HStack(alignment: .top, spacing: 12) {
+                column("All", row.all)
+                column("Blinded", row.blinded)
+            }
+            if row.all.n < 20 || row.blinded.n < 20 {
+                Text(smallSampleNote).font(.footnote).foregroundStyle(SignalStyle.muted)
+            }
+        }
+    }
+
+    private func column(_ label: String, _ value: Association.Summary) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label).bold()
+            Text("n = \(value.n)")
+            if let rho = value.rho, let interval = value.interval, let shift = value.shift {
+                Text("ρ \(number(rho))")
+                Text("90% interval\n\(number(interval.low)) to \(number(interval.high))")
+                if let p = shift.p {
+                    Text("Shift p \(number(p))")
+                } else { Text("No usable shifts") }
+                Text("\(shift.used) shifts used · \(shift.insufficient + shift.constant) skipped")
+                    .foregroundStyle(SignalStyle.muted)
+            } else if value.n >= 20, let note = value.explanation { Text(note) }
+        }
+        .font(.footnote.monospacedDigit())
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func number(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(3)))
+    }
+}
+
+private struct LiftingAnalysis: View {
+    let workouts: [HevyWorkout]
+    let entries: [CheckIn]
+    @State private var rows: [Association.Row]?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Lifting outcome").font(.headline)
+            Text("Recorded check-in scores only").font(.subheadline.bold())
+            Text("Each session compares your strongest qualifying sets with the same exercises in earlier sessions. It needs two exercises with at least three prior sessions each.")
+                .font(.footnote)
+            if let rows {
+                if rows.isEmpty { Text("No qualifying sessions paired with a check-in yet.") }
+                AssociationTable(rows: rows, smallSampleNote: "Need 20 paired sessions for a comparison.")
+            } else { ProgressView("Comparing sessions…") }
+            Text("Exercise order, deloads, programmed load changes and technique all move this number. Observational only.")
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
+        }
+        .privacySensitive()
+        .task(id: entries) {
+            rows = nil
+            let log = workouts, values = entries, calendar = Calendar.current, now = Date.now
+            let worker = Task.detached(priority: .userInitiated) {
+                let sessions = LiftOutcome.sessions(log, now: now, calendar: calendar)
+                try Task.checkCancellation()
+                return try LiftOutcome.recorded(sessions, entries: values, calendar: calendar)
+            }
+            let result = await withTaskCancellationHandler {
+                try? await worker.value
+            } onCancel: { worker.cancel() }
+            if !Task.isCancelled { rows = result ?? [] }
         }
     }
 }

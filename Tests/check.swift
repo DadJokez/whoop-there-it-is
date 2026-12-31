@@ -15,10 +15,18 @@ struct Check {
         checkNightSummaries(now: now, calendar: calendar)
         try await checkReplay(now: now, calendar: calendar)
         try checkReliability(now: now, calendar: calendar)
+        try checkMorningV2(now: now, calendar: calendar)
         try checkNightFlags(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
+        try checkCardio(now: now, calendar: calendar)
+        try checkDayLoad(now: now, calendar: calendar)
+        checkRatedWeek()
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
+        try checkAssociations(calendar: calendar)
+        try checkHevyLog(now: now, calendar: calendar)
+        try checkWeeklySets()
+        try checkLiftOutcome(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let history = (1...21).map {
             RecoveryDay(date: calendar.date(byAdding: .day, value: -$0, to: today)!,

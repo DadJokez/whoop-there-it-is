@@ -2,6 +2,12 @@
 
 Use the iPhone paired with the Watch. No raw Health export, API key or Hevy CSV is needed. Keep any real readings and screenshots out of the repository.
 
+## Optional beat-to-beat probe
+
+Open 28-day data coverage and run Check Apple Health. Allow the optional heartbeat series category to test coverage. Under During sleep, read the Beat-to-beat series summary. Expand Nightly details to inspect the two counts. Report only the summary percentage on [issue #7](https://github.com/DadJokez/whoop-there-it-is/issues/7). If there are no visible samples, report that wording instead. Do not post screenshots or individual readings.
+
+Verify the rest of the audit still works with heartbeat access off. Close and reopen the sheet to check that the report is gone. This check counts series envelopes during main sleep and never opens individual beats.
+
 ## Scoring trial
 
 The scoring update built for iOS. Both development signatures, embedded profiles and the shared App Group were verified. The signed update installed in place. The following hardware checks are separate from the earlier data-flow trial and the synthetic results.
@@ -50,6 +56,12 @@ See the [data-flow rules](Data-flow.md) for the calculation boundaries and what 
 - A standalone Mac test used unsaved HealthKit objects to exercise the shared adapter. It checked stage classification, unit conversion, manual and non-wrist filtering, Apple Watch and headphone attribution, and pause and resume events. It used macOS availability guards and never opened a Health store. Only the iPhone trial exercised real effort relationships and zone summaries.
 - Separate offscreen Mac SwiftUI checks covered 75 coverage views across five widths, three tabs and five states. Ten widget renders covered both sizes with empty, current, daily-HRV, previous-day and eight-day-old fixtures. A temporary in-memory refresh test simulated failed reads before and after success, changes arriving during a refresh, and a deleted effort. These checks bypass Apple's actual HealthKit and WidgetKit delivery.
 - The device trial left sample mode off. No permissions, workout ratings, accessibility settings or Home Screen layouts were changed by these checks. Battery impact, overnight sync, a live CSV import, physical widget placement and older OS versions remain untested.
+
+## Daily strain comparison
+
+Run `bash Scripts/check.sh --render-day-load` on a Mac to regenerate the [synthetic dashboard](Today.png) and inspect the additional states under `work/day-load/`. The normal check command renders in memory. It covers 320, 350, 360, 375, 390, 402, 430 and 440 points, including an accessibility layout, all three rows, minutes alone, missing intensity anchor, partial coverage and overlaps.
+
+On an iPhone, use VoiceOver to check that each reading announces its own unit and that the detail sheet opens. Compare the effort rating with Fitness after an edit. Check the weekly rating counts, an incomplete pulse timeline and a session crossing midnight. Confirm that exercise history refresh time is acceptable, weekly muscle sets remain under Training and widgets retain their prior contents.
 
 ## One short test for each workflow
 

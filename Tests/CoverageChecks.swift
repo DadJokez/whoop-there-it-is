@@ -11,6 +11,42 @@ func checkCoverage(now: Date, calendar: Calendar) {
     let phone = CoverageSource.sensor(product: "iPhone18,1", hardware: nil, model: nil,
                                       manufacturer: nil, manual: false)
     precondition(!phone.isWatch)
+    let asleep = [DateInterval(start: day, duration: 300),
+                  DateInterval(start: day.addingTimeInterval(360), duration: 600)]
+    func at(_ offset: Double, _ length: Double, _ source: CoverageSource = .ultra) -> CoverageSample {
+        sample(day.addingTimeInterval(offset), length, source: source)
+    }
+    let envelopes = [at(20, 80), at(55, 15), at(300, 40), at(285, 90),
+                     at(400, 60, phone), at(500, 0), at(540, 10)]
+    let points = [at(0, 20), at(15, 20), at(60, 30), at(100, 10), at(410, 20), at(80, 1, phone),
+                  at(20, 0), at(100, 0), at(290, 25)]
+    let tally = BeatCoverage.count(in: asleep, series: envelopes, sdnn: points)
+    precondition(tally.series == 3 && tally.matched == 3 && tally.readings == 7)
+    precondition(tally.summary == "Beat-to-beat data for 3 of 7 overnight HRV readings (43%)")
+    let two = BeatCoverage.count(in: asleep, series: [at(20, 80)], sdnn: [at(15, 20), at(80, 30)])
+    precondition(two.series == 1 && two.matched == 2 && two.readings == 2)
+    var probe = AuditInput()
+    probe.samples[.sleep] = [at(0, 960), sample(today, 1800), sample(period.start, 3600)]
+    probe.awake = [at(300, 60)]
+    probe.samples[.sdnn] = points + [sample(today, 60), sample(period.start, 60)]
+    func audit() -> CoverageReport { CoverageMath.report(probe, now: now, calendar: calendar) }
+    precondition(audit().beatSummary == "No visible samples" && audit().days.last!.beats == nil)
+    probe.heartbeat = []
+    precondition(audit().beatSummary == "No visible samples" && audit().observed(.sleep) == 2)
+    probe.heartbeat = [at(400, 60, phone), sample(today, 60)]
+    precondition(audit().beatSummary == "No visible samples")
+    probe.heartbeat = envelopes + [sample(today, 60), sample(period.start, 10)]
+    let visible = audit()
+    precondition(visible.days.first?.beats?.series == 1 && visible.days.last?.beats?.matched == 3)
+    precondition(visible.beatSummary == "Beat-to-beat data for 4 of 8 overnight HRV readings (50%)")
+    probe.heartbeat = [at(540, 10)]
+    precondition(audit().beatSummary == "Beat-to-beat data for 0 of 8 overnight HRV readings (0%)")
+    probe.samples[.sdnn] = []
+    precondition(audit().beatSummary == "No visible overnight HRV readings")
+    probe.unavailable[.sdnn] = "Query failed"
+    precondition(audit().beatSummary == "Overnight HRV unavailable")
+    let demo = CoverageReport.example(now: now, calendar: calendar)
+    precondition(demo.days.last?.beats?.matched == 1 && demo.beatSummary.hasPrefix("Beat-to-beat data for "))
     precondition(CoverageSource.sensor(product: "Watch7,12", hardware: nil, model: nil,
                                        manufacturer: nil, manual: false, appleWriter: true) == .ultra)
     for (hardware, maker, manual) in [("Watch7,5", "Apple", false), ("Watch7,12", "Apple", true),
