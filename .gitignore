@@ -18,5 +18,8 @@ Exports/
 *.log
 widget-snapshot-*.json
 hevy-summary-*.json
+hevy-log-*.json
+exercise-muscles-*.json
+load-*.json
 check-ins-*.json
 /work/

@@ -57,3 +57,5 @@ See [device checks](Device-check.md) for the separate hardware and synthetic res
 On first load, the app reads `check-ins-v2.json`. Only a missing file permits migration from `check-ins-v1.json`. The score dictionary uses `morning-v1` and `original-21d`. A missing reading is omitted and a measured zero is preserved. Migration uses the original day for the recording time and leaves blinding unknown. A first answer records whether the recovery display was hidden. Skipping records nothing. Edits change only the feeling.
 
 Both versions are local to the app. A protected, backup-excluded write must finish before the old file is removed. An unreadable v2 keeps both files untouched and surfaces an open error. Deletion removes both files, legacy first. No answer, timestamp of response or visibility history enters the widget.
+
+The loader also sorts and caps an existing v2 file at the newest 1,095 entries. After a successful protected write, legacy cleanup is best effort. A cleanup failure cannot hide the successfully migrated log. Delete all still attempts both paths, legacy first.

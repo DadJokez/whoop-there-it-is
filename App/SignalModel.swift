@@ -17,20 +17,21 @@ final class SignalModel: ObservableObject {
     @Published var showSampleData = false
 
     private let health = HealthReader()
-    private var hevy: HevyLibrary?
+    @Published private(set) var hevy: HevyLibrary?
+    private var retryHevyLoad = false
     private(set) var currentHealth: HealthReader.Readings?
     private var refreshTask: Task<Void, Never>?
     private var waitingForHealthChange = false
 
-    struct HevyLibrary: Codable {
-        let sessions: [HevySession]
-        let importedAt: Date
+    private func loadHevy() {
+        do {
+            hevy = try HevyStore.local().load()
+            retryHevyLoad = false
+        } catch { retryHevyLoad = true }
     }
 
     init() {
-        if let url = try? Self.hevyURL(), let data = try? Data(contentsOf: url) {
-            hevy = try? JSONDecoder().decode(HevyLibrary.self, from: data)
-        }
+        loadHevy()
         loadCheckIns()
         // A skip should last through a same-day relaunch without saving a
         // check-in. The visibility flag already belongs to the local day.
@@ -82,16 +83,20 @@ final class SignalModel: ObservableObject {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let sessions = try await Task.detached(priority: .userInitiated) {
-                try HevyCSV.decode(Data(contentsOf: url))
+            let library = try await Task.detached(priority: .userInitiated) {
+                let log = try HevyCSV.decodeLog(Data(contentsOf: url), importedAt: .now)
+                try HevyStore.local().replace(log)
+                return HevyLibrary(log: log)
             }.value
-            let library = HevyLibrary(sessions: sessions, importedAt: .now)
-            try JSONEncoder().encode(library).writePrivate(to: Self.hevyURL())
             hevy = library
+            retryHevyLoad = false
             // Coalesce a concurrent change. An import cannot refresh the age of a cached Health result.
             await refresh(healthChanged: true)
-        } catch {
+            notice = [notice, library.detail].compactMap { $0 }.joined(separator: " · ")
+        } catch let error as HevyCSV.ImportError {
             notice = error.localizedDescription
+        } catch {
+            notice = "Couldn’t save that import. Unlock your iPhone and retry."
         }
     }
 
@@ -121,7 +126,8 @@ final class SignalModel: ObservableObject {
             let hidden = waitingForCheckIn(at: now)
             let store = try Self.checkInStore()
             var log = try store.load()
-            log.record(value, snapshot: snapshot, blinded: hidden, now: now, calendar: .current)
+            log.record(value, snapshot: snapshot, trial: currentHealth?.trial,
+                       blinded: hidden, now: now, calendar: .current)
             try store.save(log)
             checkIns = log
             checkInIssue = nil
@@ -167,6 +173,7 @@ final class SignalModel: ObservableObject {
         defer { working = false }
         let now = Date.now
         if checkInIssue != nil { loadCheckIns() }
+        if retryHevyLoad { loadHevy() }
         if healthRequested {
             do {
                 guard health.available else { throw CocoaError(.fileReadUnknown) }
@@ -217,10 +224,6 @@ final class SignalModel: ObservableObject {
         }
     }
 
-    private static func hevyURL() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: true).appendingPathComponent("hevy-summary-v1.json")
-    }
 }
 
 @MainActor

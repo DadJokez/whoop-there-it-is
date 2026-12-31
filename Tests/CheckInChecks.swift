@@ -108,6 +108,24 @@ private func checkMigration() throws {
     precondition(backup.isExcludedFromBackup == true)
     let roundTrip = try store.load()
     precondition(roundTrip == migrated)
+    struct Oversized: Encodable { let entries: [CheckIn] }
+    let reversed = (0...1095).reversed().map { offset -> CheckIn in
+        let day = Date(timeIntervalSinceReferenceDate: Double(offset * 86400))
+        return CheckIn(day: day, feeling: 3, scores: [:], blinded: nil, recordedAt: day)
+    }
+    try fixtureWrite(JSONEncoder().encode(Oversized(entries: reversed)), new)
+    let bounded = try store.load()
+    precondition(bounded.entries.count == 1095 && bounded.entries == Array(reversed.dropLast().reversed()))
+
+    // A second process can remove the legacy path between the successful write and cleanup.
+    try store.deleteAll()
+    try fixtureWrite(fixture, old)
+    let concurrent = CheckInStore(directory: directory) { data, url in
+        try fixtureWrite(data, url)
+        try fm.removeItem(at: old)
+    }
+    let stillVisible = try concurrent.load()
+    precondition(stillVisible == migrated && fm.fileExists(atPath: new.path))
     try fixtureWrite(fixture, old)
     let corrupt = Data("corrupt".utf8)
     try fixtureWrite(corrupt, new)

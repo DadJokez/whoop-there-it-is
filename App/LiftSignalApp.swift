@@ -21,6 +21,7 @@ struct Dashboard: View {
     }
 
     @State private var presented: Sheet?
+    @State private var replayPresented = false
     @State private var importAfterDismissal = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -38,6 +39,14 @@ struct Dashboard: View {
         if model.showSampleData { return ScoreExample.shared.activity }
         return today == nil ? nil : model.currentHealth?.activity
     }
+    private var cardio: CardioLoad.Report? {
+        if model.showSampleData { return ScoreExample.shared.cardio }
+        return today == nil ? nil : model.currentHealth?.cardio
+    }
+    private var ratedWeek: RatedWeek? {
+        if model.showSampleData { return ScoreExample.shared.ratedWeek }
+        return today == nil ? nil : model.currentHealth?.ratedWeek
+    }
 
     var body: some View {
         ScrollView {
@@ -52,7 +61,9 @@ struct Dashboard: View {
                 }
                 if model.healthRequested || model.showSampleData {
                     TodayView(today: today, sleep: shown?.currentSleep(asOf: .now),
-                              morning: morning, activity: activity, hidden: hidden,
+                              morning: morning, activity: activity, cardio: cardio, ratedWeek: ratedWeek,
+                              usual: model.showSampleData ? ScoreExample.shared.usual :
+                                 (today == nil ? nil : model.currentHealth?.usual), hidden: hidden,
                               openMorning: { presented = .morning }, openActivity: { presented = .activity },
                               openCheckIn: { presented = .checkIn })
                 } else {
@@ -89,23 +100,30 @@ struct Dashboard: View {
                         Text("Check in or skip to reveal your score.")
                     } else {
                         MorningDetails(morning: morning, today: today)
+                        MorningTrialDetails(trial: model.showSampleData ? ScoreExample.shared.trial :
+                                            (today == nil ? nil : model.currentHealth?.trial))
                         DisclosureGroup("Compare the original score") { recoveryCard.padding(.top, 10) }
                             .tint(SignalStyle.green)
                     }
                 }
             case .activity:
                 DetailSheet("Daily strain") {
-                    ActivityDetails(activity: activity, today: today,
+                    ActivityDetails(activity: activity, today: today, cardio: cardio,
+                                    ratedWeek: ratedWeek,
                                     effortIssue: model.showSampleData ? nil : model.currentHealth?.effortIssue)
                 }
             case .checkIn: CheckInView(model: model)
             case .training:
                 DetailSheet("Last seven days") {
                     trainingCard
+                    if !model.showSampleData, let log = model.hevy?.log {
+                        WeeklySetsView(log: log, latestHealthLift: model.currentHealth?.lifts?.map(\.start).max())
+                    }
                     if let workout = training?.lastLift { lastLift(workout) }
                 }
             case .settings:
                 DetailSheet("Settings") { settings }
+                    .sheet(isPresented: $replayPresented) { ReplayView(sample: model.showSampleData) }
             }
         }
         .refreshable { if !model.showSampleData { await model.refresh() } }
@@ -299,6 +317,9 @@ struct Dashboard: View {
                 Text("Hevy totals cover \(training.hevySessionCount) imported \(training.hevySessionCount == 1 ? "session" : "sessions").")
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
+            if !model.showSampleData, let library = model.hevy, library.log == nil {
+                Text(library.detail).font(.caption).foregroundStyle(SignalStyle.muted)
+            }
             Divider().overlay(SignalStyle.divider)
             HStack {
                 Label("Rowing", systemImage: "figure.rower")
@@ -361,13 +382,19 @@ struct Dashboard: View {
                 Label("Import Hevy workout CSV", systemImage: "square.and.arrow.down")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if !model.showSampleData, let date = model.snapshot?.training.lastHevyImport {
-                Text("Hevy imported \(date.formatted(.dateTime.month().day().hour().minute()))")
+            if !model.showSampleData, let library = model.hevy {
+                Text("Hevy imported \(library.importedAt.formatted(.dateTime.month().day().hour().minute()))")
+                    .font(.caption).foregroundStyle(SignalStyle.muted)
+                Text(library.detail)
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
             if !model.showSampleData, let date = model.snapshot?.healthUpdatedAt {
                 Text("Health refreshed \(date.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.caption).foregroundStyle(SignalStyle.muted)
+            }
+            Button { replayPresented = true } label: {
+                Label("Replay history", systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Toggle("Show sample data", isOn: $model.showSampleData).font(.subheadline)
             Toggle("Check in before seeing recovery",
