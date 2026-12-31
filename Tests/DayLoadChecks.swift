@@ -144,7 +144,7 @@ func checkDayLoad(now: Date, calendar: Calendar) throws {
                 let signal = TodaySignal(day: today, recovery: snapshot.today?.recovery, reason: nil,
                                          watchMinutes: day.watchMinutes, recordedMinutes: day.recordedMinutes,
                                          partial: day.unplacedExercise, hideRecovery: false)
-                let card = TodayView(today: signal, sleep: snapshot.sleepMinutes, morning: sample.morning,
+                let card = TodayView(today: signal, sleep: snapshot.sleepMinutes, morning: sample.morning, flags: nil,
                                      activity: day, cardio: cardio, ratedWeek: week, usual: sample.usual,
                                      hidden: false, openMorning: {}, openActivity: {}, openCheckIn: {})
                 let view = PreviewPage(card: card).frame(width: CGFloat(width)).background(SignalStyle.background)

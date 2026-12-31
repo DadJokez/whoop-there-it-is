@@ -44,9 +44,11 @@ struct ReplayPeriod {
     let days: Int
     let dates: [Date]
     let queryRange: DateInterval
+    let calendar: Calendar
 
     init(days: Int, now: Date, calendar: Calendar) {
         self.days = days
+        self.calendar = calendar
         let today = calendar.startOfDay(for: now)
         let count = days + Self.padding
         dates = (-count ..< 0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
@@ -55,12 +57,12 @@ struct ReplayPeriod {
     }
 
     /// Scope each batch's raw pulse stream to a maximum of 14 wake dates.
-    func summaries(sleep: SleepWindows, sdnn: [VitalSample], now: Date,
+    func summaries(sleep: SleepWindows, sdnn: [VitalSample], now: Date, vitals: OvernightVitals? = nil,
                    readPulse: ([DateInterval]) async throws -> [VitalSample]) async throws -> [NightSummary] {
-        try await Self.summaries(dates: dates, sleep: sleep, sdnn: sdnn, now: now, readPulse: readPulse)
+        try await Self.summaries(dates: dates, sleep: sleep, sdnn: sdnn, now: now, vitals: vitals, readPulse: readPulse)
     }
 
-    static func summaries(dates: [Date], sleep: SleepWindows, sdnn: [VitalSample], now: Date,
+    static func summaries(dates: [Date], sleep: SleepWindows, sdnn: [VitalSample], now: Date, vitals: OvernightVitals? = nil,
                           readPulse: ([DateInterval]) async throws -> [VitalSample]) async throws -> [NightSummary] {
         var nights: [NightSummary] = []
         for start in stride(from: 0, to: dates.count, by: 14) {
@@ -70,7 +72,7 @@ struct ReplayPeriod {
             let samples = windows.isEmpty ? [] : try await readPulse(windows)
             try Task.checkCancellation()
             nights += NightSummary.build(dates: batch, sleep: sleep, sdnn: sdnn,
-                                         pulse: WatchPulse(samples, now: now), now: now)
+                                         pulse: WatchPulse(samples, now: now), now: now, vitals: vitals)
         }
         return nights
     }
@@ -149,6 +151,7 @@ struct ReplayReport {
     let comparisons: [Comparison]
     let sampling: [ReplaySampling]
     let reliability: Reliability.Audit
+    let flags: NightFlags.Frequencies
 
     private static func pairs(_ a: [MorningOutcome], _ b: ArraySlice<MorningOutcome>) -> [(Double, Double)] {
         zip(a, b).compactMap { left, right in
@@ -164,6 +167,10 @@ struct ReplayReport {
         days = period.days
         let measured = Array(nights.suffix(period.days))
         reliability = Reliability.Audit(chronological: measured)
+        flags = try NightFlags.Frequencies((ReplayPeriod.padding..<nights.count).map { i in
+            try Task.checkCancellation()
+            return NightFlags(current: nights[i], prior: Array(nights[(i - 28)..<i]), calendar: period.calendar)
+        })
         watchNights = measured.filter { $0.minutes != nil }.count
         sampling = ReplaySampling.Band.allCases.map { ReplaySampling($0, nights: measured) }
         var results: [[MorningOutcome]] = []

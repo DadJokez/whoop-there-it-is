@@ -33,12 +33,14 @@ struct NightSummary {
     let pulse: WatchPulse.Reading
     let pulseOdd: Double?
     let pulseEven: Double?
+    var respiratoryRate: Double?
+    var appleSleepingWristTemperature: Double?
 
     var longEnough: Bool { (minutes ?? 0) >= Morning.minimumMinutes }
     var bpm: Double? { longEnough ? pulse.median : nil }
 
     static func build(dates: [Date], sleep: SleepWindows, sdnn: [VitalSample],
-                      pulse: WatchPulse, now: Date) -> [NightSummary] {
+                      pulse: WatchPulse, now: Date, vitals: OvernightVitals? = nil) -> [NightSummary] {
         let distinct = WatchHistory.distinct(sdnn, now: now).sorted { $0.observation.start < $1.observation.start }
         return dates.map { day in
             let spans = sleep.main[day] ?? []
@@ -59,7 +61,9 @@ struct NightSummary {
             }
             return NightSummary(wakeDate: day, wake: spans.last?.end, minutes: minutes,
                                 otherMinutes: max(0, Int(other / 60)), hrv: [.sdnn: night],
-                                pulse: bins.reading, pulseOdd: half(0), pulseEven: half(1))
+                                pulse: bins.reading, pulseOdd: half(0), pulseEven: half(1),
+                                respiratoryRate: vitals?.breathing(in: spans),
+                                appleSleepingWristTemperature: vitals?.wrist(in: spans))
         }
     }
 }

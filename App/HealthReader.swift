@@ -14,6 +14,7 @@ final class HealthReader {
         let rowing: [TrainingSession]?
         let morning: Morning
         let trial: MorningV2.Result?
+        let flags: NightFlags
         let activity: ActivityDay
         let usual: ActivityDay.Usual
         let cardio: CardioLoad.Report?
@@ -37,7 +38,7 @@ final class HealthReader {
 
     func requestAccess() async throws {
         let base = Set(types.map { $0 as HKObjectType })
-        var requested = base
+        var requested = base.union(HealthRecords.optionalVitalTypes)
         if let birth = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { requested.insert(birth) }
         do { try await store.requestAuthorization(toShare: [], read: requested) }
         catch {
@@ -168,10 +169,12 @@ private struct DashboardQueries {
         if sleeps == nil && workouts == nil && sdnn.isEmpty && resting.isEmpty &&
             exercise.isEmpty && steps.isEmpty && flights.isEmpty { throw ReadError.unavailable }
         let dates = (-Morning.lookback...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
-        let recent = NightSummary.build(dates: dates, sleep: sleep, sdnn: sdnn, pulse: pulse, now: now)
+        let vitals = try await HealthRecords.optionalVitals(period[0], now: now, store: store)
+        let recent = NightSummary.build(dates: dates, sleep: sleep, sdnn: sdnn, pulse: pulse, now: now, vitals: vitals)
         let current = recent[Morning.lookback]
         let prior = Array(recent.dropLast())
         let morning = Morning.assess(current: current, prior: prior)
+        let flags = NightFlags(current: current, prior: prior, calendar: calendar)
         var trial: MorningV2.Result?
         do {
             // Reuse the 28 v1 dates. A failed older read cannot alter the dashboard or widget.
@@ -213,7 +216,7 @@ private struct DashboardQueries {
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, trial: trial, activity: activity, usual: usual,
+                                     morning: morning, trial: trial, flags: flags, activity: activity, usual: usual,
                                      cardio: cardio, ratedWeek: rated)
     }
 

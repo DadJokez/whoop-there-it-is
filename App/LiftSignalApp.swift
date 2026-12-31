@@ -35,6 +35,10 @@ struct Dashboard: View {
         if model.showSampleData { return ScoreExample.shared.morning }
         return today == nil ? nil : model.currentHealth?.morning
     }
+    private var flags: NightFlags? {
+        if model.showSampleData { return ScoreExample.shared.flags }
+        return today == nil ? nil : model.currentHealth?.flags
+    }
     private var activity: ActivityDay? {
         if model.showSampleData { return ScoreExample.shared.activity }
         return today == nil ? nil : model.currentHealth?.activity
@@ -61,7 +65,7 @@ struct Dashboard: View {
                 }
                 if model.healthRequested || model.showSampleData {
                     TodayView(today: today, sleep: shown?.currentSleep(asOf: .now),
-                              morning: morning, activity: activity, cardio: cardio, ratedWeek: ratedWeek,
+                              morning: morning, flags: flags, activity: activity, cardio: cardio, ratedWeek: ratedWeek,
                               usual: model.showSampleData ? ScoreExample.shared.usual :
                                  (today == nil ? nil : model.currentHealth?.usual), hidden: hidden,
                               openMorning: { presented = .morning }, openActivity: { presented = .activity },
@@ -102,6 +106,14 @@ struct Dashboard: View {
                         MorningDetails(morning: morning, today: today)
                         MorningTrialDetails(trial: model.showSampleData ? ScoreExample.shared.trial :
                                             (today == nil ? nil : model.currentHealth?.trial))
+                        if let flags {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Overnight context").font(.headline)
+                                ForEach(flags.messages, id: \.self) { message in Text(message) }
+                                Text("These comparisons don’t change your score. Recorded sleep can undercount sleep when your Watch is off or charging.")
+                                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+                            }
+                        }
                         DisclosureGroup("Compare the original score") { recoveryCard.padding(.top, 10) }
                             .tint(SignalStyle.green)
                     }

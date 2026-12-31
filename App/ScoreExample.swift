@@ -5,6 +5,7 @@ struct ScoreExample {
     static let shared = ScoreExample()
     let morning: Morning
     let trial: MorningV2.Result
+    let flags: NightFlags
     let activity: ActivityDay
     let usual: ActivityDay.Usual
     let cardio: CardioLoad.Report
@@ -61,10 +62,15 @@ struct ScoreExample {
                                    history: history, now: now, calendar: calendar)
         let dates = (-MorningV2.lookback...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
         let sleep = SleepWindows(asleep: spans, awake: [], calendar: calendar)
-        let nights = NightSummary.build(dates: dates, sleep: sleep, sdnn: hrv, pulse: heart, now: now)
+        var nights = NightSummary.build(dates: dates, sleep: sleep, sdnn: hrv, pulse: heart, now: now)
+        for i in nights.indices where nights[i].longEnough {
+            nights[i].respiratoryRate = nights[i].wakeDate == today ? 16 : 14
+            nights[i].appleSleepingWristTemperature = nights[i].wakeDate == today ? 36.5 : 35.9
+        }
         let current = nights[MorningV2.lookback], prior = Array(nights.dropLast())
         morning = Morning.assess(current: current, prior: prior)
         trial = MorningV2.assess(current: current, prior: prior)
+        flags = NightFlags(current: current, prior: prior, calendar: calendar)
         activity = ActivityDay.calculate(
             workouts: workouts.map { TimedWorkout(workout: $0, source: .ultra) },
             exercise: [point(rowEnd.addingTimeInterval(-1200), 1800, length: 1800)],

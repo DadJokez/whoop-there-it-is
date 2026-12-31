@@ -114,14 +114,18 @@ struct Morning {
 
     static func assess(current: NightSummary, prior: [NightSummary]) -> Morning {
         let history = prior.filter { $0.wakeDate < current.wakeDate }.sorted { $0.wakeDate < $1.wakeDate }.suffix(28)
-        let durations = history.filter(\.longEnough).compactMap(\.minutes).map(Double.init)
         let sdnn = current.hrv[.sdnn]
         return Morning(wake: current.wake, minutes: current.minutes,
-                       usualMinutes: durations.count < minimumNights ? nil : median(durations).map { Int($0.rounded()) },
+                       usualMinutes: usualDuration(Array(history)),
                        otherMinutes: current.otherMinutes, sdnnCount: sdnn?.samples.count ?? 0,
                        sdnnSpan: sdnn?.spanMinutes ?? 0, bins: current.pulse,
                        hrv: compare(sdnn?.medianMs, with: history.compactMap { $0.hrv[.sdnn]?.medianMs }, logHRV: true),
                        pulse: compare(current.bpm, with: history.compactMap(\.bpm), logHRV: false))
+    }
+
+    static func usualDuration(_ history: [NightSummary]) -> Int? {
+        let durations = history.filter(\.longEnough).compactMap(\.minutes).map(Double.init)
+        return durations.count < minimumNights ? nil : median(durations).map { Int($0.rounded()) }
     }
 
     // RecoveryMath.median rejects nonpositive sensor readings. Here zeros and

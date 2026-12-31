@@ -4,6 +4,7 @@ struct TodayView: View {
     let today: TodaySignal?
     let sleep: Int?
     let morning: Morning?
+    let flags: NightFlags?
     let activity: ActivityDay?
     let cardio: CardioLoad.Report?
     let ratedWeek: RatedWeek?
@@ -88,6 +89,10 @@ struct TodayView: View {
                 } else {
                     Text(today?.reason ?? "Refresh for today’s readings")
                         .font(.subheadline).foregroundStyle(SignalStyle.muted)
+                }
+                if let flags, !flags.compact.isEmpty {
+                    Text(flags.compact).font(.caption).foregroundStyle(SignalStyle.blue)
+                        .accessibilityLabel(flags.messages.joined(separator: " "))
                 }
             }
         }

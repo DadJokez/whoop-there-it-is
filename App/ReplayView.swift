@@ -109,6 +109,18 @@ struct ReplayDetails: View {
         Text("A dash means there are too few observations or too little variation for that comparison.")
             .font(.footnote).foregroundStyle(SignalStyle.muted)
         reliability
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Overnight flags").font(.headline)
+            frequency("Short sleep runs", report.flags.short, report.flags.shortKnown)
+            frequency("Sleep below usual", report.flags.below, report.flags.belowKnown)
+            frequency("Vitals above usual", report.flags.high, report.flags.highKnown)
+            Text("Counts include only dates with enough information for each comparison.")
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
+        }
+    }
+
+    private func frequency(_ label: String, _ count: Int, _ known: Int) -> some View {
+        LabeledContent(label, value: known > 0 ? "\(count) of \(known)" : "Insufficient data")
     }
 
     private var reliability: some View {

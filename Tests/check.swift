@@ -16,6 +16,7 @@ struct Check {
         try await checkReplay(now: now, calendar: calendar)
         try checkReliability(now: now, calendar: calendar)
         try checkMorningV2(now: now, calendar: calendar)
+        try checkNightFlags(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         try checkCardio(now: now, calendar: calendar)
         try checkDayLoad(now: now, calendar: calendar)
