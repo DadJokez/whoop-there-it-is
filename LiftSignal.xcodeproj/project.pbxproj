@@ -25,6 +25,7 @@
 		771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164C12EA4334A3AD1467EF6C /* CoverageReader.swift */; };
 		7741E18C74304F36F31EB9EE /* CheckInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782C7C394C0AD060934AFA00 /* CheckInView.swift */; };
 		7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C58CF5C9607BC6819DA537 /* CoverageExample.swift */; };
+		7B6E1D6DFA03ED2580978B9F /* MorningV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = D306B4569770D893484DC70E /* MorningV2.swift */; };
 		7CD3C3CD05E8429199046F09 /* Reliability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCFFE6733CE3142337499BE /* Reliability.swift */; };
 		812C7E58910C2D65715E0C2F /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEA06620B76BD25A0533ED3 /* Training.swift */; };
 		82DCA29A428DD5D5ACFE5841 /* NightSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63207C0F62E40B234DE67CA /* NightSummary.swift */; };
@@ -83,6 +84,7 @@
 		20C58CF5C9607BC6819DA537 /* CoverageExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageExample.swift; sourceTree = "<group>"; };
 		20CC2FC0E55ADD7CE5F6F7B4 /* ReplayExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayExample.swift; sourceTree = "<group>"; };
 		21F681A256C10DD791DE8720 /* Replay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Replay.swift; sourceTree = "<group>"; };
+		32E298A73DB68E6EC274E4F1 /* MorningV2Checks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningV2Checks.swift; sourceTree = "<group>"; };
 		38A90A6C6919B7427C82C2AC /* WatchHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHistory.swift; sourceTree = "<group>"; };
 		46507566BC8AA203195F18B8 /* WeeklySetsChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySetsChecks.swift; sourceTree = "<group>"; };
 		4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthRecords.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 		BF45F2B46ABDBFDAACCFEA32 /* ExerciseMuscles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseMuscles.swift; sourceTree = "<group>"; };
 		BF8AC5817A3B33FC20526EBC /* LiftSignalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalApp.swift; sourceTree = "<group>"; };
 		C9CF1B074D6224ED5F5984E3 /* MorningOracle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningOracle.swift; sourceTree = "<group>"; };
+		D306B4569770D893484DC70E /* MorningV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningV2.swift; sourceTree = "<group>"; };
 		D91275897B842586F1E255F7 /* HevyLogChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLogChecks.swift; sourceTree = "<group>"; };
 		E0E5CAF82F409094969EF2FD /* LiftSignal.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftSignal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4C9BA4D5661FDD3226FE2CB /* ActivityChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityChecks.swift; sourceTree = "<group>"; };
@@ -135,6 +138,7 @@
 				B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */,
 				8068D65B689718EFEFE9172E /* MorningChecks.swift */,
 				C9CF1B074D6224ED5F5984E3 /* MorningOracle.swift */,
+				32E298A73DB68E6EC274E4F1 /* MorningV2Checks.swift */,
 				66C3D340557212E6E2772430 /* NightSummaryChecks.swift */,
 				18EA3F738722E8139F3D63ED /* ReliabilityChecks.swift */,
 				F842BDEBDC213493477B8D69 /* ReplayChecks.swift */,
@@ -204,6 +208,7 @@
 				BF45F2B46ABDBFDAACCFEA32 /* ExerciseMuscles.swift */,
 				74E9B35A518E6DDC8169290A /* HevyLog.swift */,
 				8F1760FB26035BE61A390CCE /* Morning.swift */,
+				D306B4569770D893484DC70E /* MorningV2.swift */,
 				A63207C0F62E40B234DE67CA /* NightSummary.swift */,
 				54517AE7D77628529ADD7F04 /* RecoveryMath.swift */,
 				6DCFFE6733CE3142337499BE /* Reliability.swift */,
@@ -324,6 +329,7 @@
 				B1D42E9DDB0BF5B075D55D35 /* HevyLog.swift in Sources */,
 				B11FF81A01EDA2054FA78376 /* LiftSignalApp.swift in Sources */,
 				AF59E8527AC93F7D04093017 /* Morning.swift in Sources */,
+				7B6E1D6DFA03ED2580978B9F /* MorningV2.swift in Sources */,
 				82DCA29A428DD5D5ACFE5841 /* NightSummary.swift in Sources */,
 				41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */,
 				7CD3C3CD05E8429199046F09 /* Reliability.swift in Sources */,

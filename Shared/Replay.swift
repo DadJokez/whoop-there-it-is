@@ -19,6 +19,9 @@ struct MorningOutcome {
     let score: Int?
     let abstain: AbstainReason?
     let floorBound: Set<String>
+    var hrvTrend: MorningV2.State?
+    var pulseTrend: MorningV2.State?
+    var provisional = false
 }
 
 extension Morning: MorningAlgorithm {
@@ -54,6 +57,11 @@ struct ReplayPeriod {
     /// Scope each batch's raw pulse stream to a maximum of 14 wake dates.
     func summaries(sleep: SleepWindows, sdnn: [VitalSample], now: Date,
                    readPulse: ([DateInterval]) async throws -> [VitalSample]) async throws -> [NightSummary] {
+        try await Self.summaries(dates: dates, sleep: sleep, sdnn: sdnn, now: now, readPulse: readPulse)
+    }
+
+    static func summaries(dates: [Date], sleep: SleepWindows, sdnn: [VitalSample], now: Date,
+                          readPulse: ([DateInterval]) async throws -> [VitalSample]) async throws -> [NightSummary] {
         var nights: [NightSummary] = []
         for start in stride(from: 0, to: dates.count, by: 14) {
             try Task.checkCancellation()
@@ -90,7 +98,7 @@ struct ReplaySampling {
 }
 
 struct ReplayReport {
-    static let registered: [MorningAlgorithm.Type] = [Morning.self]
+    static let registered: [MorningAlgorithm.Type] = [Morning.self, MorningV2.self]
     static let percentiles = [5, 25, 50, 75, 95]
 
     struct Series {
@@ -102,11 +110,17 @@ struct ReplayReport {
         let lagOne: Double?
         let consecutive: Int
         let floorShares: [String: Double]
+        let hrvTrends: [MorningV2.State: Int]
+        let pulseTrends: [MorningV2.State: Int]
+        let provisional: Int
 
         init(id: String, outcomes: [MorningOutcome]) {
             self.id = id
             let scores = outcomes.compactMap { $0.score.map(Double.init) }
             scored = scores.count
+            provisional = outcomes.filter(\.provisional).count
+            hrvTrends = Dictionary(grouping: outcomes.compactMap(\.hrvTrend), by: { $0 }).mapValues(\.count)
+            pulseTrends = Dictionary(grouping: outcomes.compactMap(\.pulseTrend), by: { $0 }).mapValues(\.count)
             abstentions = Dictionary(grouping: outcomes.compactMap(\.abstain), by: { $0 }).mapValues(\.count)
             quantiles = ReplayReport.percentiles.map { Statistics.quantile(scores, Double($0) / 100) }
             let adjacent = ReplayReport.pairs(outcomes, outcomes.dropFirst())

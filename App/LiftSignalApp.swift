@@ -90,6 +90,8 @@ struct Dashboard: View {
                         Text("Check in or skip to reveal your score.")
                     } else {
                         MorningDetails(morning: morning, today: today)
+                        MorningTrialDetails(trial: model.showSampleData ? ScoreExample.shared.trial :
+                                            (today == nil ? nil : model.currentHealth?.trial))
                         DisclosureGroup("Compare the original score") { recoveryCard.padding(.top, 10) }
                             .tint(SignalStyle.green)
                     }

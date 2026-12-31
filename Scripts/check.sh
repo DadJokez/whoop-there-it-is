@@ -2,6 +2,13 @@
 # Run on macOS with Xcode selected. This never opens HealthKit.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Keep the morning trial descriptive across the shared sheet, replay and guide (#8).
+for file in App/ScoreDetails.swift App/ReplayView.swift Shared/MorningV2.swift Docs/Scoring.md; do
+    if [[ "$(grep -ic 'recovered' "$file")" != 0 ]]; then
+        echo "Check morning comparison wording in $file" >&2
+        exit 1
+    fi
+done
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/liftsignal-tests.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 export CLANG_MODULE_CACHE_PATH="$tmp/modules"
@@ -13,6 +20,7 @@ swiftc -j 1 -module-cache-path "$tmp/modules" Shared/Snapshot.swift Shared/Recov
     Tests/MorningOracle.swift Tests/NightSummaryChecks.swift \
     Shared/Statistics.swift Shared/Replay.swift App/ReplayExample.swift Tests/ReplayChecks.swift \
     Shared/Reliability.swift Tests/ReliabilityChecks.swift \
+    Shared/MorningV2.swift Tests/MorningV2Checks.swift \
     Shared/ActivityDay.swift Tests/ActivityChecks.swift \
     Shared/CheckIns.swift App/ScoreExample.swift Tests/CheckInChecks.swift \
     Tests/CoverageChecks.swift Tests/FlowChecks.swift Tests/IntervalChecks.swift Tests/check.swift -o "$tmp/check"
