@@ -42,8 +42,13 @@ func checkNightSummaries(now: Date, calendar: Calendar) {
     let sleep = SleepWindows(asleep: [.init(start: day, duration: 10800)], awake: [], calendar: calendar)
     for invalid in [0.0, -1, .nan, .infinity, -.infinity] {
         let mixed = HRVNight(samples: [invalid, 30, 40], spanMinutes: 15, minutes: 180)
+        precondition(mixed.samples == [30, 40])
         precondition(mixed.medianMs == 35 && abs(mixed.lnValue! - 3.545038417888046) < 1e-12)
+        let single = HRVNight(samples: [30, invalid], spanMinutes: 15, minutes: 180)
+        precondition(single.samples == [30] && single.spanMinutes == 0)
+        precondition(single.medianMs == nil && single.lnValue == nil)
         let empty = HRVNight(samples: [invalid, 0], spanMinutes: 15, minutes: 180)
+        precondition(empty.samples.isEmpty && empty.spanMinutes == 0)
         precondition(empty.medianMs == nil && empty.lnValue == nil)
         // Both raw paths discard invalid samples before counting or measuring the span.
         let readings = [sample(day, invalid), sample(day.addingTimeInterval(60), 30),
