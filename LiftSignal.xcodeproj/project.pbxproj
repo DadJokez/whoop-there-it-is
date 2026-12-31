@@ -16,6 +16,7 @@
 		3C5851D760DDA597BF52804A /* CardioLoad.swift in Sources */ = {isa = PBXBuildFile; fileRef = D79F9555FFFE72C70D53DC8F /* CardioLoad.swift */; };
 		40310E75D47D7D580E64B2A1 /* ScoreDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED50FC0CE961D2937472B5E /* ScoreDetails.swift */; };
 		41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54517AE7D77628529ADD7F04 /* RecoveryMath.swift */; };
+		44C4BB97CF7F8228B33D7757 /* Association.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82EA27D00AA74288A62F801C /* Association.swift */; };
 		4C1CE4AA0FFFA7FA97CE0D73 /* CheckIns.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AFAFBE308A4E43765CEDE70 /* CheckIns.swift */; };
 		4CA6CE512FFC6CCD918835D6 /* HealthRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4799B3B938790FAB47BB0CB6 /* HealthRecords.swift */; };
 		4F255C7238F49C1762C68644 /* HealthQuantities.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE0637046107E444E5C85FBB /* HealthQuantities.swift */; };
@@ -109,6 +110,7 @@
 		782C7C394C0AD060934AFA00 /* CheckInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInView.swift; sourceTree = "<group>"; };
 		8068D65B689718EFEFE9172E /* MorningChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningChecks.swift; sourceTree = "<group>"; };
 		828111F9C733BFD99AB0058F /* Coverage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coverage.swift; sourceTree = "<group>"; };
+		82EA27D00AA74288A62F801C /* Association.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Association.swift; sourceTree = "<group>"; };
 		8996894CFE4472D8E74A898E /* LiftSignalWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = LiftSignalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8F1760FB26035BE61A390CCE /* Morning.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Morning.swift; sourceTree = "<group>"; };
 		931BB4260F07835708C08515 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
@@ -126,6 +128,7 @@
 		D306B4569770D893484DC70E /* MorningV2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningV2.swift; sourceTree = "<group>"; };
 		D79F9555FFFE72C70D53DC8F /* CardioLoad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioLoad.swift; sourceTree = "<group>"; };
 		D91275897B842586F1E255F7 /* HevyLogChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLogChecks.swift; sourceTree = "<group>"; };
+		DEF0240F2EAA2ABD2C49A513 /* AssociationChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssociationChecks.swift; sourceTree = "<group>"; };
 		E01E9EA9264A1FBE6E201369 /* CardioChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardioChecks.swift; sourceTree = "<group>"; };
 		E0E5CAF82F409094969EF2FD /* LiftSignal.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = LiftSignal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4C9BA4D5661FDD3226FE2CB /* ActivityChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityChecks.swift; sourceTree = "<group>"; };
@@ -141,6 +144,7 @@
 			isa = PBXGroup;
 			children = (
 				E4C9BA4D5661FDD3226FE2CB /* ActivityChecks.swift */,
+				DEF0240F2EAA2ABD2C49A513 /* AssociationChecks.swift */,
 				E01E9EA9264A1FBE6E201369 /* CardioChecks.swift */,
 				5196D593C749155ACCF0F326 /* check.swift */,
 				95D400F3E7CAD85E1416A3D5 /* CheckInChecks.swift */,
@@ -218,6 +222,7 @@
 			isa = PBXGroup;
 			children = (
 				E5CD4B35DB6DF70D6DA0F5EF /* ActivityDay.swift */,
+				82EA27D00AA74288A62F801C /* Association.swift */,
 				D79F9555FFFE72C70D53DC8F /* CardioLoad.swift */,
 				001083C56BE6A9548D57F59D /* CardioStore.swift */,
 				0AFAFBE308A4E43765CEDE70 /* CheckIns.swift */,
@@ -333,6 +338,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8D52C5B774176704463B65EE /* ActivityDay.swift in Sources */,
+				44C4BB97CF7F8228B33D7757 /* Association.swift in Sources */,
 				3C5851D760DDA597BF52804A /* CardioLoad.swift in Sources */,
 				7D1A1B265D80155ADAC3A1AB /* CardioReader.swift in Sources */,
 				EA9C99A333BB691A84580AA9 /* CardioStore.swift in Sources */,

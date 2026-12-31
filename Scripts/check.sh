@@ -26,6 +26,7 @@ swiftc -j 1 -module-cache-path "$tmp/modules" Shared/Snapshot.swift Shared/Recov
     Shared/CardioLoad.swift Shared/CardioStore.swift Tests/CardioChecks.swift \
     Shared/RatedWeek.swift Tests/RatedWeekChecks.swift \
     Shared/CheckIns.swift App/ScoreExample.swift Tests/CheckInChecks.swift \
+    Shared/Association.swift Tests/AssociationChecks.swift \
     Tests/CoverageChecks.swift Tests/FlowChecks.swift Tests/IntervalChecks.swift Tests/check.swift -o "$tmp/check"
 "$tmp/check" "$@"
 swiftc -frontend -parse App/ReplayReader.swift App/ReplayView.swift
