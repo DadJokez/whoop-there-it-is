@@ -22,7 +22,7 @@ Pulse uses the correlation of odd and even occupied-bin medians over paired nigh
 
 Both medians ignore nonpositive and nonfinite readings. The Watch reader filters those readings before it counts samples or measures the time between them. If none remain, both medians are unavailable. The pulse audit requires at least three occupied bins in each alternating half. A night can meet that requirement even when its duration or gaps prevent a morning score.
 
-[Morning.swift](../Shared/Morning.swift) implements an experimental **within-person overnight comparison**. Fifty means the center of the user's recent observations. A reading of 75 does not mean 75% recovered. There is no instruction to train, rest or change the weight on the bar.
+[Morning.swift](../Shared/Morning.swift) implements an experimental **within-person overnight comparison**. Fifty means the center of the user's recent observations. A score of 75 is 25 points above that center. The scale cannot measure muscle fatigue or tell you how much to train.
 
 1. Read Watch-attributed asleep stages and awake intervals, with one extra date at the start. Merge overlapping stages, subtract awake time, and group interruptions of up to 75 minutes. Choose the longest episode ending on each local wake date. Count only recorded asleep time. The episode can include gaps or be a nap. A later sleep sync can change it.
 2. Show minutes recorded, plus the difference from the median of qualifying previous durations when available. An episode needs 180 recorded minutes to enter a comparison. This excludes many naps and partial recordings but also excludes genuinely short nights. Three hours cannot establish a complete night. Short or missing sleep never becomes a zero. Sleep length earns no points.

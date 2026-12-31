@@ -84,7 +84,7 @@ struct MorningDetails: View {
                     Text("We require at least 3 hours of recorded sleep. Two Watch HRV samples must be at least 15 minutes apart. Daytime readings never fill a gap.")
                     Text("We take the median pulse in each 15-minute interval, then the median of those values. We need half the intervals and at least one in every third.")
                     Text("We compare each signal with its own nightly median. One typical spread is worth 12.5 points. The spread is 1.4826 × the median absolute deviation, with floors of 0.08 for log HRV and 2 bpm for pulse.")
-                    Text("These are trial settings. This score cannot tell whether your muscles have recovered.")
+                    Text("This trial score compares your overnight readings with your own history. It can’t measure muscle fatigue.")
                 }
                 .padding(.top, 8).font(.footnote).foregroundStyle(SignalStyle.muted)
             }
