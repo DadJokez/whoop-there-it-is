@@ -107,6 +107,12 @@ In sample mode a 52-minute lift rated 8 contributes **416 effort-minutes** and a
 
 See [data flow](Data-flow.md), [device checks](Device-check.md) and the [automated tests](../Tests). The scoring trial is independent of the original standalone design sandbox.
 
+## Weekly rated effort
+
+The weekly comparison reads linked personal ratings for every visible workout ending on the last 35 local dates. Each rated workout contributes its full active minutes after pauses times its 1–10 rating on the local day it ends. This week includes today and the preceding six dates. Typical week is the sum on days 7 through 34 before today divided by four. A workout on or before the first date of that four-week period establishes the observed history span. If that first day was a rest day, a separate one-record query checks for an earlier completed workout. It reads no older ratings and contributes no load. A failed earlier-workout query hides only the comparison and reports the read failure. A restricted or short history can still hide the comparison. This measures the span of visible records and cannot establish that every workout was logged.
+
+Always show rated and visible workout counts. An estimate, a missing rating or an unresolved edit cannot fill a gap. Partial totals cover rated workouts only. Entirely unrated windows have no total. If effort access requires a newer iOS version or the query failed, show that reason alongside the weekly figures. These comparisons are recalculated in memory on refresh and remain separate from both the automatic path and the original daily effort rules.
+
 ## Cardio load
 
 Only Watch-attributed workouts and Watch pulse contribute. In each active one-minute bin the median pulse divided by the intensity anchor gives a weight of 0 below 50%, then 1, 2, 3, 4 or 5 starting at 50%, 60%, 70%, 80% and 90%. Multiply by the active seconds divided by 60. Local midnight splits a workout across days. Exclude pauses and count each observed bin only once. No interpolation. Coverage under 80% is a partial lower bound. Uncovered bins contribute zero to the mathematical lower bound. With no pulse at all, show the uncovered minutes and the reason, withhold the measured load and percentile, and omit the date from comparisons. A recorded pulse below the first zone can produce a measured zero. Overlapping active workouts withhold the day total. Heart-rate zones under-read lifting.

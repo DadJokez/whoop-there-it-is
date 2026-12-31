@@ -43,6 +43,10 @@ struct Dashboard: View {
         if model.showSampleData { return ScoreExample.shared.cardio }
         return today == nil ? nil : model.currentHealth?.cardio
     }
+    private var ratedWeek: RatedWeek? {
+        if model.showSampleData { return ScoreExample.shared.ratedWeek }
+        return today == nil ? nil : model.currentHealth?.ratedWeek
+    }
 
     var body: some View {
         ScrollView {
@@ -103,6 +107,7 @@ struct Dashboard: View {
             case .activity:
                 DetailSheet("Daily strain") {
                     ActivityDetails(activity: activity, today: today, cardio: cardio,
+                                    ratedWeek: ratedWeek,
                                     effortIssue: model.showSampleData ? nil : model.currentHealth?.effortIssue)
                 }
             case .checkIn: CheckInView(model: model)

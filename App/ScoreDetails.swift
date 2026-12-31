@@ -165,6 +165,7 @@ struct ActivityDetails: View {
     let activity: ActivityDay?
     let today: TodaySignal?
     let cardio: CardioLoad.Report?
+    let ratedWeek: RatedWeek?
     let effortIssue: String?
 
     var body: some View {
@@ -223,6 +224,15 @@ struct ActivityDetails: View {
                     Text("Watch counts give context without adding time twice.").font(.footnote).foregroundStyle(SignalStyle.muted)
                 }
             }
+            if let ratedWeek {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Weekly rated effort").font(.headline)
+                    effortWindow("This week", ratedWeek.thisWeek)
+                    effortWindow("Typical week", ratedWeek.typicalWeek)
+                    Text("Each workout counts on the day it ended. Typical is the weekly average over the previous four weeks.")
+                        .font(.footnote).foregroundStyle(SignalStyle.muted)
+                }
+            }
             if !activity.sessions.isEmpty {
                 if let total = activity.reportedLoad {
                     Text("\(total) effort-minutes").font(.title3.bold()).foregroundStyle(SignalStyle.amber)
@@ -238,6 +248,17 @@ struct ActivityDetails: View {
                 .font(.footnote).foregroundStyle(SignalStyle.muted)
         } else {
             Text(today == nil ? "Refresh for today’s activity." : "Saved summary. Refresh for session details.")
+        }
+    }
+
+    private func effortWindow(_ label: String, _ window: RatedWeek.Window) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).font(.subheadline.bold())
+            if let total = window.total {
+                Text("\(total.formatted(.number.precision(.fractionLength(0...1)))) effort-minutes")
+            } else { Text(window.reason ?? "Unavailable") }
+            Text([window.coverage, window.qualifier].compactMap { $0 }.joined(separator: " · "))
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
         }
     }
 
