@@ -61,7 +61,9 @@ struct Dashboard: View {
                 }
                 if model.healthRequested || model.showSampleData {
                     TodayView(today: today, sleep: shown?.currentSleep(asOf: .now),
-                              morning: morning, activity: activity, hidden: hidden,
+                              morning: morning, activity: activity, cardio: cardio, ratedWeek: ratedWeek,
+                              usual: model.showSampleData ? ScoreExample.shared.usual :
+                                 (today == nil ? nil : model.currentHealth?.usual), hidden: hidden,
                               openMorning: { presented = .morning }, openActivity: { presented = .activity },
                               openCheckIn: { presented = .checkIn })
                 } else {

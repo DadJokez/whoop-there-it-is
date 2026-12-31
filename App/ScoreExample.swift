@@ -6,12 +6,12 @@ struct ScoreExample {
     let morning: Morning
     let trial: MorningV2.Result
     let activity: ActivityDay
+    let usual: ActivityDay.Usual
     let cardio: CardioLoad.Report
     let ratedWeek: RatedWeek
 
-    init() {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
+    init(reference: Date = .now, calendar: Calendar = .current) {
+        let today = calendar.startOfDay(for: reference)
         let now = today.addingTimeInterval(17 * 3600)
         func point(_ date: Date, _ value: Double, length: Double = 0) -> VitalSample {
             VitalSample(observation: .init(start: date, end: date.addingTimeInterval(length), source: .ultra),
@@ -42,12 +42,14 @@ struct ScoreExample {
             pulse.append(point(start.addingTimeInterval(Double(minute * 60)), minute >= 52 ? 142 : 106))
         }
         let heart = WatchPulse(pulse, now: now)
-        let earlier = [34, 27, 20, 13, 6, 3].map { offset -> WorkoutRecord in
+        let earlier = [34, 27, 24, 20, 13, 6, 3].map { offset -> WorkoutRecord in
             let time = calendar.date(byAdding: .day, value: -offset, to: start)!
             return WorkoutRecord(start: time, end: time.addingTimeInterval(45 * 60),
                                  activity: "Strength", recorder: "Watch", ratings: offset == 6 ? [] : [8])
         }
         ratedWeek = RatedWeek(workouts: workouts + earlier, now: now, calendar: calendar)
+        usual = ActivityDay.Usual(workouts: earlier.map { TimedWorkout(workout: $0, source: .ultra) },
+                                  exercise: [], now: now, calendar: calendar)
         let cardioSessions = workouts.compactMap {
             CardioLoad.Session(TimedWorkout(workout: $0, source: .ultra), pulse: pulse, now: now)
         }

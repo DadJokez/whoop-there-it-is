@@ -15,6 +15,7 @@ final class HealthReader {
         let morning: Morning
         let trial: MorningV2.Result?
         let activity: ActivityDay
+        let usual: ActivityDay.Usual
         let cardio: CardioLoad.Report?
         let ratedWeek: RatedWeek?
     }
@@ -189,7 +190,17 @@ private struct DashboardQueries {
             failures.append("v2 history")
         }
         let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
-                                             flights: flights, pulse: pulse, now: now, calendar: calendar)
+                                             flights: flights, pulse: pulse, now: now, calendar: calendar,
+                                             workoutReadFailed: workouts == nil,
+                                             exerciseReadFailed: failures.contains("exercise time"))
+        var priorExercise: [VitalSample]?
+        if timed.contains(where: { $0.workout.start < today }) {
+            let start = calendar.date(byAdding: .day, value: -28, to: today)!
+            let prior = try await measurements(.appleExerciseTime, .second(), [.init(start: start, end: today)],
+                                               "exercise history")
+            if !failures.contains("exercise history") { priorExercise = prior }
+        }
+        let usual = ActivityDay.Usual(workouts: timed, exercise: priorExercise, now: now, calendar: calendar)
         var cardio: CardioLoad.Report?
         if workouts != nil {
             do {
@@ -202,7 +213,8 @@ private struct DashboardQueries {
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, trial: trial, activity: activity, cardio: cardio, ratedWeek: rated)
+                                     morning: morning, trial: trial, activity: activity, usual: usual,
+                                     cardio: cardio, ratedWeek: rated)
     }
 
     private enum ReadError: Error { case unavailable }

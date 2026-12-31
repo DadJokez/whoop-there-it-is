@@ -186,12 +186,17 @@ struct ActivityDetails: View {
                         if let rank = report.percentile { Text("Today’s percentile · \(rank)") }
                     } else { Text("Usual needs five training days in the previous 28 days.") }
                 } else { Text("Cardio load unavailable. Refresh to retry.") }
+                Text("Each usual marker uses at least five qualifying training days in the last 28 days. Each row has its own units.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
                 Text("Heart-rate zones under-read lifting. Only Watch workouts count. Missing readings add no points.")
                     .font(.footnote).foregroundStyle(SignalStyle.muted)
             }
             VStack(alignment: .leading, spacing: 10) {
-                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? "No timed Watch activity yet")
+                Text(activity.watchMinutes.map { "\($0) Watch minutes" } ?? activity.watchTimeNote ?? "Refresh for Watch activity")
                     .font(.system(.title, design: .rounded, weight: .bold)).foregroundStyle(SignalStyle.amber)
+                if activity.watchMinutes != nil, let note = activity.watchTimeNote {
+                    Text(note).font(.caption).foregroundStyle(SignalStyle.amber)
+                }
                 Text("We count Watch workout time and timed Watch exercise once. This measures time, so a higher heart rate adds no extra minutes.")
                 if let watch = activity.watchMinutes {
                     let workouts = Int((activity.watchWorkoutSeconds / 60).rounded())
@@ -281,6 +286,22 @@ struct ActivityDetails: View {
             }
             if let usual = session.usualMinutes {
                 Text("Usual full session \(usual.durationLabel) · \(session.priorCount) previous workouts of this type")
+            }
+            if !session.watchRecorded {
+                Text("Cardio load needs a Watch-attributed workout.")
+            } else if let cardio, cardio.anchor != nil {
+                if let measured = cardio.measurement(for: session) {
+                    if measured.coveredMinutes > 0 {
+                        Text("\(measured.load.formatted(.number.precision(.fractionLength(0...1)))) cardio points")
+                    } else {
+                        Text("No visible workout pulse")
+                    }
+                    Text(measured.coverageLabel)
+                } else {
+                    Text("Couldn’t identify one matching cardio record.")
+                }
+            } else {
+                Text(cardio?.total.reason ?? "Refresh for cardio load")
             }
             Text("Watch pulse in \(session.pulse.occupied) of \(session.pulse.possible) minute intervals")
             if let bpm = session.pulse.median {

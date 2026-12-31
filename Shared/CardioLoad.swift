@@ -152,6 +152,13 @@ enum CardioLoad {
         let percentile: Int?
         let sessions: [(start: Date, end: Date, day: Day)]
 
+        func measurement(for session: ActivityDay.Session) -> Day? {
+            guard session.watchRecorded else { return nil }
+            let row = session.workout
+            let matches = sessions.filter { $0.start == row.start && $0.end == row.end }
+            return matches.count == 1 ? matches[0].day : nil
+        }
+
         init(today: [Session], anchor: Anchor?, history: [Date: Day], now: Date, calendar: Calendar) {
             self.anchor = anchor
             let result = Total(today, anchor: anchor)

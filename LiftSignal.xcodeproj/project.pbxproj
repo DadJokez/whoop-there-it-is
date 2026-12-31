@@ -114,6 +114,7 @@
 		931BB4260F07835708C08515 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		95D400F3E7CAD85E1416A3D5 /* CheckInChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInChecks.swift; sourceTree = "<group>"; };
 		9E2FC2AD52CDB8C301587B50 /* CoverageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageView.swift; sourceTree = "<group>"; };
+		A3DA69A7BDEA5C2D92265369 /* DayLoadChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayLoadChecks.swift; sourceTree = "<group>"; };
 		A59BFD3390650EBB241FC617 /* ScoreExample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreExample.swift; sourceTree = "<group>"; };
 		A63207C0F62E40B234DE67CA /* NightSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightSummary.swift; sourceTree = "<group>"; };
 		AED50FC0CE961D2937472B5E /* ScoreDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScoreDetails.swift; sourceTree = "<group>"; };
@@ -144,6 +145,7 @@
 				5196D593C749155ACCF0F326 /* check.swift */,
 				95D400F3E7CAD85E1416A3D5 /* CheckInChecks.swift */,
 				5533DDA0581936A0D25556FD /* CoverageChecks.swift */,
+				A3DA69A7BDEA5C2D92265369 /* DayLoadChecks.swift */,
 				0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */,
 				D91275897B842586F1E255F7 /* HevyLogChecks.swift */,
 				B7D931054EBEC2FE35EE31C3 /* IntervalChecks.swift */,

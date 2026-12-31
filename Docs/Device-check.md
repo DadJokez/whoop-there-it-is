@@ -57,6 +57,12 @@ See the [data-flow rules](Data-flow.md) for the calculation boundaries and what 
 - Separate offscreen Mac SwiftUI checks covered 75 coverage views across five widths, three tabs and five states. Ten widget renders covered both sizes with empty, current, daily-HRV, previous-day and eight-day-old fixtures. A temporary in-memory refresh test simulated failed reads before and after success, changes arriving during a refresh, and a deleted effort. These checks bypass Apple's actual HealthKit and WidgetKit delivery.
 - The device trial left sample mode off. No permissions, workout ratings, accessibility settings or Home Screen layouts were changed by these checks. Battery impact, overnight sync, a live CSV import, physical widget placement and older OS versions remain untested.
 
+## Daily strain comparison
+
+Run `bash Scripts/check.sh --render-day-load` on a Mac to regenerate the [synthetic dashboard](Today.png) and inspect the additional states under `work/day-load/`. The normal check command renders in memory. It covers 320, 350, 360, 375, 390, 402, 430 and 440 points, including an accessibility layout, all three rows, minutes alone, missing intensity anchor, partial coverage and overlaps.
+
+On an iPhone, use VoiceOver to check that each reading announces its own unit and that the detail sheet opens. Compare the effort rating with Fitness after an edit. Check the weekly rating counts, an incomplete pulse timeline and a session crossing midnight. Confirm that exercise history refresh time is acceptable, weekly muscle sets remain under Training and widgets retain their prior contents.
+
 ## One short test for each workflow
 
 1. Open **28-day data coverage** with sample mode on. Check that the example shows 25 recorded nights, 14 workout records and four ratings across five Hevy sessions. The newest example lift shows one preferred rating of 8/10. Expand **Estimated effort** to see a separate estimate of 6/10. Close the sheet and turn off sample mode.

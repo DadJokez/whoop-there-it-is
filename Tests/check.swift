@@ -18,6 +18,7 @@ struct Check {
         try checkMorningV2(now: now, calendar: calendar)
         checkActivity(now: now, calendar: calendar)
         try checkCardio(now: now, calendar: calendar)
+        try checkDayLoad(now: now, calendar: calendar)
         checkRatedWeek()
         checkActivityIntervals(calendar: calendar)
         try checkCheckIns(now: now, calendar: calendar)
