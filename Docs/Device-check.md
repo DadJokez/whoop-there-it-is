@@ -83,3 +83,10 @@ On an iPhone, use VoiceOver to check that each reading announces its own unit an
 - HealthKit can hide records for privacy. Empty results cannot distinguish denied access from absent data. Refresh after unlocking or after a delayed sync. If a check fails, verify the displayed timestamp.
 
 **Feedback can stay anonymous.** Useful details are iOS and watchOS versions, which source labels appeared, whether ratings matched in Fitness, and any unexplained gaps. No dates, precise vitals or device IDs are necessary.
+
+## Replay history
+
+- Turn on sample data. Open Settings → Replay history. Switch among 90, 180 and 365 completed wake dates and verify the synthetic label, aggregates, and explanations. The current day and the 60 dates of baseline padding stay outside the report.
+- Turn sample mode off. Run 180 days on an unlocked iPhone after granting read access. Time the run from tapping Run replay to the aggregates appearing. Record elapsed seconds and pass/fail against the under-60-second target only. Leave health measurements, device identifiers and screenshots out of the record.
+- Cancel during the pulse batches, restart, send the app to the background and return. Verify the spinner clears and no partial or previous results appear. Dismiss and reopen. A new run is required. Verify no widget, App Group or report file changes from replay.
+- Try limited history and missing permissions. No sleep is separate from recorded sleep with no visible SDNN. Gaps break day-to-day pairs. Constant or insufficient data leaves correlations blank. This hindsight calculation can include late syncs unavailable on the original morning.
