@@ -25,6 +25,7 @@ struct Check {
         try checkAssociations(calendar: calendar)
         try checkHevyLog(now: now, calendar: calendar)
         try checkWeeklySets()
+        try checkLiftOutcome(now: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
         let history = (1...21).map {
             RecoveryDay(date: calendar.date(byAdding: .day, value: -$0, to: today)!,
