@@ -89,6 +89,7 @@ struct WorkoutRecord {
     var estimates: Set<Double> = []
     var preferredRatings: Set<Double> = []
     var zoneSeconds: Int?
+    var isStrength = false
 
     var activeIntervals: [DateInterval] {
         guard end > start else { return [] }

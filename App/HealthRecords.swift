@@ -16,13 +16,6 @@ enum HealthRecords {
             appleWriter: sample.sourceRevision.source.bundleIdentifier.hasPrefix("com.apple."))
     }
 
-    static func vital(_ sample: HKQuantitySample) -> VitalSample {
-        let unit: HKUnit = sample.quantityType == HKQuantityType(.heartRateVariabilitySDNN)
-            ? .secondUnit(with: .milli) : HKUnit.count().unitDivided(by: .minute())
-        let observation = CoverageSample(start: sample.startDate, end: sample.endDate, source: source(sample))
-        return VitalSample(observation: observation, value: sample.quantity.doubleValue(for: unit))
-    }
-
     static func sleep(_ sample: HKCategorySample) -> (sample: CoverageSample, awake: Bool)? {
         guard let stage = HKCategoryValueSleepAnalysis(rawValue: sample.value),
               [HKCategoryValueSleepAnalysis.awake, .asleepUnspecified, .asleepCore, .asleepDeep, .asleepREM].contains(stage),
@@ -126,7 +119,9 @@ enum HealthRecords {
         }
         return WorkoutRecord(start: workout.startDate, end: workout.endDate,
                              activity: name(workout.workoutActivityType), recorder: recorder, pauses: gaps,
-                             zoneSeconds: zoneSeconds)
+                             zoneSeconds: zoneSeconds,
+                             isStrength: [.traditionalStrengthTraining, .functionalStrengthTraining]
+                                .contains(workout.workoutActivityType))
     }
 
     private static func name(_ type: HKWorkoutActivityType) -> String {

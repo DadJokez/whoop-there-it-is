@@ -139,6 +139,11 @@ func checkFlow(now: Date, calendar: Calendar) throws {
                                              now: now, calendar: calendar)
             let audited = report(AuditInput(workouts: [lift])).workouts[0].record
             precondition(rolled.lastRecord?.rating == Double(corrected) && audited.rating == rolled.lastRecord?.rating)
+            let activity = ActivityDay.calculate(workouts: [.init(workout: lift, source: .ultra)],
+                                                exercise: [], steps: [], flights: [],
+                                                pulse: WatchPulse([], now: now), now: now, calendar: calendar)
+            precondition(activity.sessions.first?.workout.rating == Double(corrected))
+            precondition(activity.watchMinutes == 5 && activity.reportedLoad == 5 * corrected)
             precondition(rolled.totals.liftCount == 1 && rolled.totals.liftingMinutes == 5)
             let encoded = try JSONEncoder().encode(rolled.totals)
             let text = String(decoding: encoded, as: UTF8.self)

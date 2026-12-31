@@ -44,3 +44,28 @@ struct SignalValue: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// The center is a comparison with the wearer's own history, not a target.
+struct RecoveryScale: View {
+    let score: Int
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = max(0, proxy.size.width - 12)
+            let location = width * CGFloat(min(100, max(0, score))) / 100
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.15)).frame(height: 4)
+                Capsule().fill(SignalStyle.green.opacity(0.7))
+                    .frame(width: abs(location - width / 2), height: 4)
+                    .offset(x: min(location, width / 2) + 6)
+                Capsule().fill(SignalStyle.muted).frame(width: 2, height: 12).offset(x: width / 2 + 5)
+                Circle().fill(SignalStyle.green).frame(width: 12, height: 12)
+                    .overlay(Circle().stroke(SignalStyle.panel, lineWidth: 1.5))
+                    .offset(x: location)
+            }
+            .frame(height: proxy.size.height)
+        }
+        .frame(height: 14)
+        .accessibilityHidden(true)
+    }
+}

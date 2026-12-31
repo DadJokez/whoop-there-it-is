@@ -2,7 +2,7 @@
 
 **28 December 2026**  ·  Native iPhone app and Home Screen widget  ·  Apple Watch Ultra
 
-> **Current status** — This is the original planning brief. The read-only audit and data-flow pass are implemented and have run on a physical iPhone. Start with [current behavior](Docs/Data-flow.md) and [device verification](Docs/Device-check.md). Confirm the data before scoring and simplify the interface afterward using always, sometimes, never. Set detection, rep counting, weight inference and muscle recovery are out of scope.
+> **Current status** — This is the original brief, kept as a record of the starting point. The [scoring trial](Docs/Scoring.md) and simplified dashboard are implemented. Start with the [README](README.md), [current data flow](Docs/Data-flow.md) and [device checks](Docs/Device-check.md). The old formula remains available for comparison. Set detection, reps, weight inference and individual muscle recovery are outside scope.
 
 ## Start the new Codex thread
 
