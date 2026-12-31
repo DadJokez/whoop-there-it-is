@@ -15,6 +15,7 @@ final class HealthReader {
         let morning: Morning
         let trial: MorningV2.Result?
         let activity: ActivityDay
+        let cardio: CardioLoad.Report?
     }
 
     private let store = HKHealthStore()
@@ -33,7 +34,14 @@ final class HealthReader {
     }
 
     func requestAccess() async throws {
-        try await store.requestAuthorization(toShare: [], read: Set(types.map { $0 as HKObjectType }))
+        let base = Set(types.map { $0 as HKObjectType })
+        var requested = base
+        if let birth = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { requested.insert(birth) }
+        do { try await store.requestAuthorization(toShare: [], read: requested) }
+        catch {
+            try Task.checkCancellation()
+            try await store.requestAuthorization(toShare: [], read: base)
+        }
     }
 
     func observeChanges(onChange: @escaping @MainActor () async -> Void) {
@@ -155,10 +163,19 @@ private struct DashboardQueries {
         }
         let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
                                              flights: flights, pulse: pulse, now: now, calendar: calendar)
+        var cardio: CardioLoad.Report?
+        if workouts != nil {
+            do {
+                cardio = try await CardioReader(store: store, now: now, calendar: calendar).read(workouts: timed)
+            } catch {
+                try Task.checkCancellation()
+                failures.append("cardio load")
+            }
+        }
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, trial: trial, activity: activity)
+                                     morning: morning, trial: trial, activity: activity, cardio: cardio)
     }
 
     private enum ReadError: Error { case unavailable }

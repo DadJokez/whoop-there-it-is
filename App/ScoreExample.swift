@@ -6,6 +6,7 @@ struct ScoreExample {
     let morning: Morning
     let trial: MorningV2.Result
     let activity: ActivityDay
+    let cardio: CardioLoad.Report
 
     init() {
         let calendar = Calendar.current
@@ -40,6 +41,15 @@ struct ScoreExample {
             pulse.append(point(start.addingTimeInterval(Double(minute * 60)), minute >= 52 ? 142 : 106))
         }
         let heart = WatchPulse(pulse, now: now)
+        let cardioSessions = workouts.compactMap {
+            CardioLoad.Session(TimedWorkout(workout: $0, source: .ultra), pulse: pulse, now: now)
+        }
+        let history = Dictionary(uniqueKeysWithValues: [44, 65, 70, 81, 94].enumerated().map { index, points in
+            (calendar.date(byAdding: .day, value: -index - 1, to: today)!,
+             CardioLoad.Day(load: Double(points), coveredMinutes: 30, activeMinutes: 30))
+        })
+        cardio = CardioLoad.Report(today: cardioSessions, anchor: .select(observed: 180, age: nil),
+                                   history: history, now: now, calendar: calendar)
         let dates = (-MorningV2.lookback...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
         let sleep = SleepWindows(asleep: spans, awake: [], calendar: calendar)
         let nights = NightSummary.build(dates: dates, sleep: sleep, sdnn: hrv, pulse: heart, now: now)
