@@ -1,0 +1,124 @@
+import SwiftUI
+
+struct ReplayView: View {
+    let sample: Bool
+    @Environment(\.scenePhase) private var phase
+    @State private var days = ReplayPeriod.defaultDays
+    @State private var run = ReplayRun()
+
+    var body: some View {
+        DetailSheet("Replay history") {
+            if sample { Label("Synthetic replay", systemImage: "testtube.2").foregroundStyle(SignalStyle.amber) }
+            Text("This is a hindsight replay of completed wake dates. Late records are already here, so fewer scores may be available in real time.")
+            Text("Only totals and comparisons appear. They stay in memory until you close this sheet. Gaps can reflect limited access, wear time or delayed sync.")
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
+            Picker("Completed days", selection: $days) {
+                ForEach(ReplayPeriod.options, id: \.self) { Text("\($0) days").tag($0) }
+            }.pickerStyle(.segmented).disabled(run.isRunning)
+            if run.isRunning {
+                HStack {
+                    ProgressView("Replaying history…")
+                    Spacer()
+                    Button("Cancel") { run.cancel() }
+                }
+            } else {
+                if run.failed {
+                    Text("Couldn’t finish the replay. Unlock your iPhone and try again.").foregroundStyle(SignalStyle.amber)
+                }
+                Button(run.report == nil ? "Run replay" : "Run again") { run.start() }
+                    .buttonStyle(.bordered)
+            }
+            if let report = run.report {
+                ReplayDetails(report: report)
+            }
+        }
+        .onAppear { if sample { run.start() } }
+        .onChange(of: days) { _, _ in
+            if sample { run.start() } else { run.cancel() }
+        }
+        .onChange(of: phase) { _, value in if value == .background { run.cancel() } }
+        .onDisappear { run.cancel() }
+        .task(id: run.token) {
+            guard run.isRunning else { return }
+            let request = run.token
+            do {
+                let report = try await ReplayReader().read(days: days, sample: sample)
+                try Task.checkCancellation()
+                run.finish(report, for: request)
+            } catch {
+                if !Task.isCancelled { run.finish(nil, for: request) }
+            }
+        }
+    }
+}
+
+struct ReplayDetails: View {
+    let report: ReplayReport
+
+    var body: some View {
+        Text("\(report.watchNights) of \(report.days) days with Watch sleep").font(.headline)
+        ForEach(report.series, id: \.id) { row in
+            VStack(alignment: .leading, spacing: 9) {
+                Text(row.id).font(.headline).foregroundStyle(SignalStyle.green)
+                LabeledContent("Scored dates", value: "\(row.scored) of \(report.days)")
+                DisclosureGroup("Why scores were missing") {
+                    ForEach(AbstainReason.allCases, id: \.self) { reason in
+                        LabeledContent(reason.rawValue, value: "\(row.abstentions[reason, default: 0])")
+                    }
+                }
+                DisclosureGroup("Score percentiles") {
+                    ForEach(ReplayReport.percentiles.indices, id: \.self) { i in
+                        LabeledContent("P\(ReplayReport.percentiles[i])", value: number(row.quantiles[i]))
+                    }
+                }
+                LabeledContent("Median absolute daily change", value: number(row.medianChange))
+                LabeledContent("Lag-1 Spearman ρ", value: number(row.lagOne))
+                Text("\(row.consecutive) consecutive scored pairs").font(.caption).foregroundStyle(SignalStyle.muted)
+                forFloors(row)
+            }
+        }
+        ForEach(report.comparisons.indices, id: \.self) { i in
+            let pair = report.comparisons[i]
+            VStack(alignment: .leading, spacing: 9) {
+                Text("\(pair.first) and \(pair.second)").font(.headline)
+                LabeledContent("Scored by both", value: "\(pair.count)")
+                LabeledContent("Spearman ρ", value: number(pair.correlation))
+                LabeledContent("At least 25 points apart", value: "\(pair.largeDifferences)")
+            }
+        }
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Overnight HRV samples").font(.headline)
+            Text("Share of Watch nights by SDNN sample count").font(.footnote)
+            ForEach(report.sampling, id: \.band) { band in
+                DisclosureGroup("\(band.band.rawValue) · \(band.count) nights") {
+                    if let shares = band.shares {
+                        ForEach(shares.indices, id: \.self) { index in
+                            LabeledContent(index == 5 ? "5+" : "\(index)", value: percent(shares[index]))
+                        }
+                    } else { Text("No nights in this range.") }
+                }
+            }
+        }
+        Text("A dash means there are too few observations or too little variation for that comparison.")
+            .font(.footnote).foregroundStyle(SignalStyle.muted)
+    }
+
+    @ViewBuilder private func forFloors(_ row: ReplayReport.Series) -> some View {
+        if row.scored > 0 {
+            DisclosureGroup("Minimum spread used") {
+                ForEach(row.floorShares.keys.sorted(), id: \.self) { floor in
+                    LabeledContent(floor, value: percent(row.floorShares[floor]!))
+                }
+                Text("Share of scored dates where the baseline spread reached its lower limit.").font(.footnote)
+            }
+        }
+    }
+
+    private func number(_ value: Double?) -> String {
+        value?.formatted(.number.precision(.fractionLength(0...3))) ?? "—"
+    }
+
+    private func percent(_ value: Double) -> String {
+        value.formatted(.percent.precision(.fractionLength(0...1)))
+    }
+}

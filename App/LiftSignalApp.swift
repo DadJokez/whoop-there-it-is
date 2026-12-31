@@ -21,6 +21,7 @@ struct Dashboard: View {
     }
 
     @State private var presented: Sheet?
+    @State private var replayPresented = false
     @State private var importAfterDismissal = false
     @Environment(\.scenePhase) private var scenePhase
 
@@ -109,6 +110,7 @@ struct Dashboard: View {
                 }
             case .settings:
                 DetailSheet("Settings") { settings }
+                    .sheet(isPresented: $replayPresented) { ReplayView(sample: model.showSampleData) }
             }
         }
         .refreshable { if !model.showSampleData { await model.refresh() } }
@@ -376,6 +378,10 @@ struct Dashboard: View {
             if !model.showSampleData, let date = model.snapshot?.healthUpdatedAt {
                 Text("Health refreshed \(date.formatted(.dateTime.month().day().hour().minute()))")
                     .font(.caption).foregroundStyle(SignalStyle.muted)
+            }
+            Button { replayPresented = true } label: {
+                Label("Replay history", systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             Toggle("Show sample data", isOn: $model.showSampleData).font(.subheadline)
             Toggle("Check in before seeing recovery",
