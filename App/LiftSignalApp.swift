@@ -103,6 +103,9 @@ struct Dashboard: View {
             case .training:
                 DetailSheet("Last seven days") {
                     trainingCard
+                    if !model.showSampleData, let log = model.hevy?.log {
+                        WeeklySetsView(log: log, latestHealthLift: model.currentHealth?.lifts?.map(\.start).max())
+                    }
                     if let workout = training?.lastLift { lastLift(workout) }
                 }
             case .settings:
@@ -301,6 +304,9 @@ struct Dashboard: View {
                 Text("Hevy totals cover \(training.hevySessionCount) imported \(training.hevySessionCount == 1 ? "session" : "sessions").")
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
+            if !model.showSampleData, let library = model.hevy, library.log == nil {
+                Text(library.detail).font(.caption).foregroundStyle(SignalStyle.muted)
+            }
             Divider().overlay(SignalStyle.divider)
             HStack {
                 Label("Rowing", systemImage: "figure.rower")
@@ -363,8 +369,10 @@ struct Dashboard: View {
                 Label("Import Hevy workout CSV", systemImage: "square.and.arrow.down")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if !model.showSampleData, let date = model.snapshot?.training.lastHevyImport {
-                Text("Hevy imported \(date.formatted(.dateTime.month().day().hour().minute()))")
+            if !model.showSampleData, let library = model.hevy {
+                Text("Hevy imported \(library.importedAt.formatted(.dateTime.month().day().hour().minute()))")
+                    .font(.caption).foregroundStyle(SignalStyle.muted)
+                Text(library.detail)
                     .font(.caption).foregroundStyle(SignalStyle.muted)
             }
             if !model.showSampleData, let date = model.snapshot?.healthUpdatedAt {
