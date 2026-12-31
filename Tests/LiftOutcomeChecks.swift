@@ -26,6 +26,19 @@ func checkLiftOutcome(now: Date, calendar: Calendar) throws {
     let prior = [previous(90, 250), previous(14, 255), previous(7, 260)]
     let current = workout(0, [exercise("Bench    PRESS", [set(300, 13), set(280, 1, .warmup), set(210, 4), set(225, 5)]),
                               exercise("Bench Press", [set(200, 3)]), exercise("Row", [set(90)])])
+    let start = current.start.addingTimeInterval(-1800)
+    func finishing(_ end: Date) -> HevyWorkout {
+        HevyWorkout(title: "Earlier", start: start, end: end, exercises: prior[2].exercises)
+    }
+    let invalid = [finishing(start.addingTimeInterval(-1)), finishing(start), finishing(now.addingTimeInterval(1))]
+    precondition(LiftOutcome.sessions(invalid, now: now, calendar: calendar).isEmpty)
+    precondition(LiftOutcome.sessions([finishing(now)], now: now, calendar: calendar).count == 1)
+    // A third prior session qualifies only if it finished by the start of the target lift.
+    let firstTwo = Array(prior.prefix(2))
+    let adjacent = analyze(firstTwo + [finishing(current.start), current])
+    precondition(adjacent.exercises["bench press"]?.expected == 255)
+    let overlapping = analyze(firstTwo + [finishing(current.start.addingTimeInterval(1)), current])
+    precondition(overlapping.exercises.isEmpty && overlapping.index == nil)
     let result = analyze(prior + [current])
     let bench = result.exercises["bench press"]!
     precondition(bench.expected == 255 && bench.top == 262.5 && abs(bench.residual - 2.941) < 0.0005)
