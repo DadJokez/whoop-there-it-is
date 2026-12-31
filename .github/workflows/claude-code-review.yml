@@ -30,8 +30,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pull-requests: read
-      issues: write
+      # Stale outcome labels belong to a pull request, even via /issues/{n}/labels.
+      pull-requests: write
+      issues: read
       statuses: write
     outputs:
       pr: ${{ steps.gate.outputs.pr }}
@@ -112,8 +113,9 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pull-requests: read
-      issues: write
+      # Publish only on the PR. Linked issues are read-only.
+      pull-requests: write
+      issues: read
       statuses: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
