@@ -11,7 +11,7 @@
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
     <key>LiftSignalAppGroup</key><string>$(LIFT_SIGNAL_APP_GROUP)</string>
     <key>NSHealthShareUsageDescription</key>
-    <string>Lift Signal reads sleep, heart rate and variability, breathing, wrist temperature, workouts, effort ratings, exercise, physical effort, steps and flights to show recovery, training and data coverage on this iPhone.</string>
+    <string>Lift Signal reads sleep, heart rate and variability, breathing, wrist temperature, workouts, effort ratings, exercise, physical effort, steps and flights to show recovery, training and data coverage on this iPhone. Date of birth is optional for estimating a cardio reference and is never saved by Lift Signal.</string>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key><array>
         <string>UIInterfaceOrientationPortrait</string>

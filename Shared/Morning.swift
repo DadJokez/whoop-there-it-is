@@ -16,8 +16,12 @@ struct WatchPulse {
     }
 
     func summarize(_ windows: [DateInterval], bin: TimeInterval) -> Reading {
+        binned(windows, bin: bin).reading
+    }
+
+    func binned(_ windows: [DateInterval], bin: TimeInterval) -> (reading: Reading, occupied: [Double]) {
         guard let origin = windows.first?.start, bin > 0 else {
-            return Reading(occupied: 0, possible: 0, median: nil)
+            return (Reading(occupied: 0, possible: 0, median: nil), [])
         }
         var eligible = Set<Int>()
         var buckets: [Int: [Double]] = [:]
@@ -46,8 +50,9 @@ struct WatchPulse {
             let end = (third + 1) * values.count / 3
             return values[start..<end].contains(where: { $0 != nil })
         }
-        return Reading(occupied: covered.count, possible: values.count,
-                       median: enough ? RecoveryMath.median(covered) : nil)
+        let reading = Reading(occupied: covered.count, possible: values.count,
+                              median: enough ? RecoveryMath.median(covered) : nil)
+        return (reading, covered)
     }
 }
 
@@ -57,6 +62,7 @@ struct Morning {
         let nights: Int
         let usual: Double?
         let points: Double?
+        let floorBound: Bool
     }
 
     let wake: Date?
@@ -74,56 +80,48 @@ struct Morning {
         return Int((50 + a + b).rounded())
     }
 
-    var reason: String? {
-        if minutes == nil { return "No Watch sleep ending today" }
-        if (minutes ?? 0) < Self.minimumMinutes { return "Short recording · possible gap" }
-        if hrv.value == nil { return sdnnCount < 2 ? "Need two overnight HRV readings" : "HRV readings too close together" }
-        if pulse.value == nil { return "Gaps in sleeping pulse" }
-        if score == nil { return "Building baseline · \(min(hrv.nights, pulse.nights)) of \(Self.minimumNights) nights" }
+    var abstention: AbstainReason? {
+        if minutes == nil { return .noSleep }
+        if (minutes ?? 0) < Self.minimumMinutes { return .shortRecording }
+        if hrv.value == nil { return sdnnCount < 2 ? .tooFewHRV : .tooClose }
+        if pulse.value == nil { return .pulseGaps }
+        if score == nil { return .buildingBaseline }
         return nil
+    }
+
+    var reason: String? {
+        switch abstention {
+        case .noSleep: return "No Watch sleep ending today"
+        case .shortRecording: return "Short recording · possible gap"
+        case .tooFewHRV: return "Need two overnight HRV readings"
+        case .tooClose: return "HRV readings too close together"
+        case .pulseGaps: return "Gaps in sleeping pulse"
+        case .buildingBaseline: return "Building baseline · \(min(hrv.nights, pulse.nights)) of \(Self.minimumNights) nights"
+        case nil: return nil
+        }
     }
 
     static let minimumNights = 14
     static let minimumMinutes = 180
 
-    private struct Night {
-        let minutes: Int?
-        let pulse: WatchPulse.Reading
-        let sdnn: [VitalSample]
-
-        var longEnough: Bool { (minutes ?? 0) >= Morning.minimumMinutes }
-        var span: Int {
-            guard let first = sdnn.first, let last = sdnn.last else { return 0 }
-            return Int(last.observation.start.timeIntervalSince(first.observation.start) / 60)
-        }
-        var hrv: Double? {
-            guard longEnough, span >= 15 else { return nil }
-            return RecoveryMath.median(sdnn.map(\.value))
-        }
-        var bpm: Double? { longEnough ? pulse.median : nil }
-    }
-
     static func assess(sleep: SleepWindows, sdnn: [VitalSample], pulse: WatchPulse,
                        now: Date, calendar: Calendar) -> Morning {
         let today = calendar.startOfDay(for: now)
-        let hrv = WatchHistory.distinct(sdnn, now: now).sorted { $0.observation.start < $1.observation.start }
-        func night(_ day: Date) -> Night {
-            let spans = sleep.main[day] ?? []
-            let seconds = SleepWindows.duration(spans)
-            return Night(minutes: spans.isEmpty ? nil : Int(seconds / 60),
-                         pulse: pulse.summarize(spans, bin: 15 * 60),
-                         sdnn: hrv.filter { spans.contains(where: $0.observation.fallsWithin) })
-        }
-        let current = night(today)
-        let prior = (1...28).map { night(calendar.date(byAdding: .day, value: -$0, to: today)!) }
-        let durations = prior.filter(\.longEnough).compactMap(\.minutes).map(Double.init)
-        let other = SleepWindows.duration(sleep.all[today] ?? []) - SleepWindows.duration(sleep.main[today] ?? [])
-        return Morning(wake: sleep.main[today]?.last?.end, minutes: current.minutes,
+        let dates = (-28...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
+        let nights = NightSummary.build(dates: dates, sleep: sleep, sdnn: sdnn, pulse: pulse, now: now)
+        return assess(current: nights[28], prior: Array(nights.prefix(28)))
+    }
+
+    static func assess(current: NightSummary, prior: [NightSummary]) -> Morning {
+        let history = prior.filter { $0.wakeDate < current.wakeDate }.sorted { $0.wakeDate < $1.wakeDate }.suffix(28)
+        let durations = history.filter(\.longEnough).compactMap(\.minutes).map(Double.init)
+        let sdnn = current.hrv[.sdnn]
+        return Morning(wake: current.wake, minutes: current.minutes,
                        usualMinutes: durations.count < minimumNights ? nil : median(durations).map { Int($0.rounded()) },
-                       otherMinutes: max(0, Int(other / 60)), sdnnCount: current.sdnn.count,
-                       sdnnSpan: current.span, bins: current.pulse,
-                       hrv: compare(current.hrv, with: prior.compactMap(\.hrv), logHRV: true),
-                       pulse: compare(current.bpm, with: prior.compactMap(\.bpm), logHRV: false))
+                       otherMinutes: current.otherMinutes, sdnnCount: sdnn?.samples.count ?? 0,
+                       sdnnSpan: sdnn?.spanMinutes ?? 0, bins: current.pulse,
+                       hrv: compare(sdnn?.medianMs, with: history.compactMap { $0.hrv[.sdnn]?.medianMs }, logHRV: true),
+                       pulse: compare(current.bpm, with: history.compactMap(\.bpm), logHRV: false))
     }
 
     // RecoveryMath.median rejects nonpositive sensor readings. Here zeros and
@@ -137,15 +135,16 @@ struct Morning {
     private static func compare(_ value: Double?, with history: [Double], logHRV: Bool) -> Metric {
         let values = logHRV ? history.map(log) : history
         guard values.count >= minimumNights, let center = median(values) else {
-            return Metric(value: value, nights: values.count, usual: nil, points: nil)
+            return Metric(value: value, nights: values.count, usual: nil, points: nil, floorBound: false)
         }
         let deviation = median(values.map { abs($0 - center) }) ?? 0
-        let spread = max(logHRV ? 0.08 : 2, 1.4826 * deviation)
+        let floor = logHRV ? 0.08 : 2
+        let spread = max(floor, 1.4826 * deviation)
         let points = value.map { current in
             let change = logHRV ? log(current) - center : center - current
             return min(25, max(-25, 12.5 * change / spread))
         }
         return Metric(value: value, nights: values.count,
-                      usual: logHRV ? exp(center) : center, points: points)
+                      usual: logHRV ? exp(center) : center, points: points, floorBound: spread == floor)
     }
 }
