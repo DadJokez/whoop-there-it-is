@@ -25,6 +25,7 @@
 		771FDE64614915FD30B4E6C5 /* CoverageReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164C12EA4334A3AD1467EF6C /* CoverageReader.swift */; };
 		7741E18C74304F36F31EB9EE /* CheckInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782C7C394C0AD060934AFA00 /* CheckInView.swift */; };
 		7A2A210362488ECE07245535 /* CoverageExample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20C58CF5C9607BC6819DA537 /* CoverageExample.swift */; };
+		7CD3C3CD05E8429199046F09 /* Reliability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCFFE6733CE3142337499BE /* Reliability.swift */; };
 		812C7E58910C2D65715E0C2F /* Training.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEA06620B76BD25A0533ED3 /* Training.swift */; };
 		82DCA29A428DD5D5ACFE5841 /* NightSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63207C0F62E40B234DE67CA /* NightSummary.swift */; };
 		8B68F93C98AF7A4793B03FB0 /* Statistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65F5989455610649047E9D1F /* Statistics.swift */; };
@@ -75,6 +76,7 @@
 		0E21A50439CD2B0EA95811E6 /* FlowChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowChecks.swift; sourceTree = "<group>"; };
 		116EE86BC2CB0E8323EF24EB /* ReplayReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplayReader.swift; sourceTree = "<group>"; };
 		164C12EA4334A3AD1467EF6C /* CoverageReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageReader.swift; sourceTree = "<group>"; };
+		18EA3F738722E8139F3D63ED /* ReliabilityChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReliabilityChecks.swift; sourceTree = "<group>"; };
 		18FA1F71CCA200EB334993E2 /* CoverageDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverageDetails.swift; sourceTree = "<group>"; };
 		1A9935315B9D1DB965A0BE8D /* WeeklySetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklySetsView.swift; sourceTree = "<group>"; };
 		1BBA9777BA0A9021E12009D4 /* LiftSignalWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftSignalWidget.swift; sourceTree = "<group>"; };
@@ -93,6 +95,7 @@
 		5A60538E411E13FB32B4A2DF /* SignalStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignalStyle.swift; sourceTree = "<group>"; };
 		65F5989455610649047E9D1F /* Statistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Statistics.swift; sourceTree = "<group>"; };
 		66C3D340557212E6E2772430 /* NightSummaryChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightSummaryChecks.swift; sourceTree = "<group>"; };
+		6DCFFE6733CE3142337499BE /* Reliability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reliability.swift; sourceTree = "<group>"; };
 		74E9B35A518E6DDC8169290A /* HevyLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HevyLog.swift; sourceTree = "<group>"; };
 		782C7C394C0AD060934AFA00 /* CheckInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInView.swift; sourceTree = "<group>"; };
 		8068D65B689718EFEFE9172E /* MorningChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningChecks.swift; sourceTree = "<group>"; };
@@ -133,6 +136,7 @@
 				8068D65B689718EFEFE9172E /* MorningChecks.swift */,
 				C9CF1B074D6224ED5F5984E3 /* MorningOracle.swift */,
 				66C3D340557212E6E2772430 /* NightSummaryChecks.swift */,
+				18EA3F738722E8139F3D63ED /* ReliabilityChecks.swift */,
 				F842BDEBDC213493477B8D69 /* ReplayChecks.swift */,
 				46507566BC8AA203195F18B8 /* WeeklySetsChecks.swift */,
 			);
@@ -202,6 +206,7 @@
 				8F1760FB26035BE61A390CCE /* Morning.swift */,
 				A63207C0F62E40B234DE67CA /* NightSummary.swift */,
 				54517AE7D77628529ADD7F04 /* RecoveryMath.swift */,
+				6DCFFE6733CE3142337499BE /* Reliability.swift */,
 				21F681A256C10DD791DE8720 /* Replay.swift */,
 				5A60538E411E13FB32B4A2DF /* SignalStyle.swift */,
 				534C4F2EECCFB446008A333C /* Snapshot.swift */,
@@ -321,6 +326,7 @@
 				AF59E8527AC93F7D04093017 /* Morning.swift in Sources */,
 				82DCA29A428DD5D5ACFE5841 /* NightSummary.swift in Sources */,
 				41645CD9C06DD9A890513B53 /* RecoveryMath.swift in Sources */,
+				7CD3C3CD05E8429199046F09 /* Reliability.swift in Sources */,
 				2CE26E0A3621A846BBE3DE09 /* Replay.swift in Sources */,
 				58454E18B0FCF15EC141EB2C /* ReplayExample.swift in Sources */,
 				6ACD6CA407E0ED40166FB487 /* ReplayReader.swift in Sources */,

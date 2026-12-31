@@ -10,6 +10,12 @@
 - Show a centered reference mark at the person's usual level. A score of 50 belongs in the middle. Avoid progress rings that imply a goal.
 - Use native disclosures and sheets. Never animate a missing reading from zero or substitute sample data for a gap.
 
+## Signal reliability in replay
+
+The audit uses only the last 60 completed wake dates. For each HRV series separately, nights with at least two qualifying samples contribute to a one-way random effects ICC on log milliseconds. The effective sample count accounts for unequal numbers of readings. A negative ICC is visible in the audit. The displayed reliability calculations use a zero to one range. Spearman–Brown models the reliability of an average, so applying it to a nightly median is an approximation.
+
+Pulse uses the correlation of odd and even occupied-bin medians over paired nights, adjusted to full length. Neither estimate is shown with fewer than 20 qualifying nights or when the ratio is undefined. The audit has no effect on v1.
+
 ## Morning recovery
 
 [NightSummary.swift](../Shared/NightSummary.swift) reduces each wake date once. The v1 comparison logs the median of raw SDNN readings. For two samples of 20 and 80 ms that gives ln(50). The separate median of logged samples gives ln(40). The alternating halves of occupied pulse bins are available for reliability checks only. A frozen pre-refactor implementation in Tests checks that the displayed v1 results stay identical.

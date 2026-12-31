@@ -101,6 +101,38 @@ struct ReplayDetails: View {
         }
         Text("A dash means there are too few observations or too little variation for that comparison.")
             .font(.footnote).foregroundStyle(SignalStyle.muted)
+        reliability
+    }
+
+    private var reliability: some View {
+        let audit = report.reliability
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Signal reliability").font(.headline)
+            Text("Reliability is the share of night-to-night variation that reflects the night itself rather than when the samples happened to land (0 to 1).")
+            Text("Last 60 wake dates. ICC is the raw estimate and can be negative. Reliability for a nightly median is approximate.")
+                .font(.footnote).foregroundStyle(SignalStyle.muted)
+            ForEach(audit.rows, id: \.series) { row in
+                Text(row.series.rawValue.uppercased()).font(.subheadline.bold())
+                LabeledContent("Nights used", value: "\(row.count)")
+                LabeledContent("Mean samples per night", value: number(row.meanSamples))
+                if let estimate = row.estimate {
+                    LabeledContent("ICC", value: number(estimate.icc))
+                    let estimates = row.estimates
+                    ForEach(estimates.indices, id: \.self) { index in
+                        LabeledContent("R at \(index + 2) samples", value: number(estimates[index]))
+                    }
+                } else {
+                    Text(row.count < 20 ? "Need 20 nights with two or more samples." : "Too little variation to estimate reliability.")
+                }
+            }
+            Text("Sleeping pulse").font(.subheadline.bold())
+            LabeledContent("Paired nights", value: "\(audit.pulseNights)")
+            if let pulse = audit.pulseEstimate {
+                LabeledContent("Split-half reliability", value: number(min(1, max(0, pulse.reliability))))
+            } else {
+                Text(audit.pulseNights < 20 ? "Need 20 nights with both halves." : "No stable split-half estimate.")
+            }
+        }
     }
 
     @ViewBuilder private func forFloors(_ row: ReplayReport.Series) -> some View {

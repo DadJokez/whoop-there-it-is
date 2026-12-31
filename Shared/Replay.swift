@@ -134,6 +134,7 @@ struct ReplayReport {
     let series: [Series]
     let comparisons: [Comparison]
     let sampling: [ReplaySampling]
+    let reliability: Reliability.Audit
 
     private static func pairs(_ a: [MorningOutcome], _ b: ArraySlice<MorningOutcome>) -> [(Double, Double)] {
         zip(a, b).compactMap { left, right in
@@ -148,6 +149,7 @@ struct ReplayReport {
         guard nights.map(\.wakeDate) == period.dates else { throw ReplayError.incomplete }
         days = period.days
         let measured = Array(nights.suffix(period.days))
+        reliability = Reliability.Audit(chronological: measured)
         watchNights = measured.filter { $0.minutes != nil }.count
         sampling = ReplaySampling.Band.allCases.map { ReplaySampling($0, nights: measured) }
         var results: [[MorningOutcome]] = []
