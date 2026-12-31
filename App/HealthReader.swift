@@ -13,6 +13,7 @@ final class HealthReader {
         let lifts: [TrainingSession]?
         let rowing: [TrainingSession]?
         let morning: Morning
+        let trial: MorningV2.Result?
         let activity: ActivityDay
         let cardio: CardioLoad.Report?
         let ratedWeek: RatedWeek?
@@ -165,7 +166,28 @@ private struct DashboardQueries {
         try Task.checkCancellation()
         if sleeps == nil && workouts == nil && sdnn.isEmpty && resting.isEmpty &&
             exercise.isEmpty && steps.isEmpty && flights.isEmpty { throw ReadError.unavailable }
-        let morning = Morning.assess(sleep: sleep, sdnn: sdnn, pulse: pulse, now: now, calendar: calendar)
+        let dates = (-Morning.lookback...0).map { calendar.date(byAdding: .day, value: $0, to: today)! }
+        let recent = NightSummary.build(dates: dates, sleep: sleep, sdnn: sdnn, pulse: pulse, now: now)
+        let current = recent[Morning.lookback]
+        let prior = Array(recent.dropLast())
+        let morning = Morning.assess(current: current, prior: prior)
+        var trial: MorningV2.Result?
+        do {
+            // Reuse the 28 v1 dates. A failed older read cannot alter the dashboard or widget.
+            var older: [NightSummary] = []
+            if current.hrv[.sdnn]?.lnValue != nil, current.bpm != nil {
+                let extra = (-MorningV2.lookback ..< -Morning.lookback).map {
+                    calendar.date(byAdding: .day, value: $0, to: today)!
+                }
+                let start = calendar.date(byAdding: .day, value: -1, to: extra[0])!
+                older = try await HealthRecords.summaries(dates: extra, range: .init(start: start, end: dates[0]),
+                                                          now: now, calendar: calendar, store: store)
+            }
+            trial = MorningV2.assess(current: current, prior: older + prior)
+        } catch {
+            try Task.checkCancellation()
+            failures.append("v2 history")
+        }
         let activity = ActivityDay.calculate(workouts: timed, exercise: exercise, steps: steps,
                                              flights: flights, pulse: pulse, now: now, calendar: calendar)
         var cardio: CardioLoad.Report?
@@ -180,7 +202,7 @@ private struct DashboardQueries {
         return HealthReader.Readings(assessment: assessment, failedQueries: failures, effortIssue: links.effortIssue,
                                      sleepMinutes: morning.minutes, sleepDate: morning.wake,
                                      lifts: training.isEmpty ? nil : lifts, rowing: training.isEmpty ? nil : rowing,
-                                     morning: morning, activity: activity, cardio: cardio, ratedWeek: rated)
+                                     morning: morning, trial: trial, activity: activity, cardio: cardio, ratedWeek: rated)
     }
 
     private enum ReadError: Error { case unavailable }

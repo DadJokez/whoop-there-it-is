@@ -84,7 +84,7 @@ struct MorningDetails: View {
                     Text("We require at least 3 hours of recorded sleep. Two Watch HRV samples must be at least 15 minutes apart. Daytime readings never fill a gap.")
                     Text("We take the median pulse in each 15-minute interval, then the median of those values. We need half the intervals and at least one in every third.")
                     Text("We compare each signal with its own nightly median. One typical spread is worth 12.5 points. The spread is 1.4826 × the median absolute deviation, with floors of 0.08 for log HRV and 2 bpm for pulse.")
-                    Text("These are trial settings. This score cannot tell whether your muscles have recovered.")
+                    Text("This trial score compares your overnight readings with your own history. It can’t measure muscle fatigue.")
                 }
                 .padding(.top, 8).font(.footnote).foregroundStyle(SignalStyle.muted)
             }
@@ -115,6 +115,49 @@ struct MorningDetails: View {
         }
         .font(.subheadline).padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(SignalStyle.panel, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+struct MorningTrialDetails: View {
+    let trial: MorningV2.Result?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("v2 trial").font(.headline)
+            if let value = trial?.estimate {
+                Text("\(value.tier.rawValue) · \(value.series == .sdnn ? "SDNN" : "Beat RMSSD")")
+                    .font(.subheadline.bold())
+                Text("\(value.score) · band \(value.low)–\(value.high)").font(.title2.bold())
+                Text("Better than about \(value.score)% of your last \(value.paired) nights with both readings.")
+                Text("The band estimates HRV sampling noise only. It omits pulse uncertainty.")
+                    .font(.footnote).foregroundStyle(SignalStyle.muted)
+                reliability("HRV", value.rHRV, fallback: value.defaultHRV)
+                reliability("Pulse", value.rPulse, fallback: value.defaultPulse)
+                trend("HRV", value.hrvTrend, inverse: false)
+                trend("Pulse", value.pulseTrend, inverse: true)
+                if value.hrvHigh { Text("HRV unusually high for you").font(.subheadline.bold()) }
+                if !value.floors.isEmpty {
+                    Text("Minimum spread used for \(value.floors.sorted().joined(separator: " and ")).")
+                        .font(.footnote)
+                }
+            } else {
+                Text(trial?.reason ?? "Refresh for the v2 comparison.")
+            }
+        }
+    }
+
+    private func reliability(_ signal: String, _ value: Double, fallback: Bool) -> some View {
+        let number = value.formatted(.number.precision(.fractionLength(2)))
+        return LabeledContent("\(signal) reliability", value: number + (fallback ? " · default" : ""))
+    }
+
+    private func trend(_ signal: String, _ trend: MorningV2.Trend?, inverse: Bool) -> some View {
+        LabeledContent("\(signal) · 7 nights") {
+            if let trend {
+                let higher = inverse ? trend.delta < 0 : trend.delta > 0
+                Text(trend.state.rawValue + (trend.state == .within ? "" : (higher ? " · higher" : " · lower")))
+            } else { Text("Need 4 nights") }
+        }
     }
 }
 

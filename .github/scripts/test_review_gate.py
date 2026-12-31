@@ -23,6 +23,25 @@ def review(number, verdict="PASS", **fields):
                  "body": f"**Verdict: {verdict}**\nReviewed the current change."}, **fields)
 
 
+class WorkflowTests(unittest.TestCase):
+    def test_review_workflow_write_permissions(self):
+        # Text check of the checked-in layout, not a YAML parser. The fake
+        # API cannot catch a real 403 on PR labels. Use actionlint for syntax.
+        path = Path(__file__).resolve().parents[1] / "workflows" / "claude-code-review.yml"
+        workflow = path.read_text()
+        self.assertIn("\npermissions: {}\n", workflow)
+        for job in ("prepare", "review", "verdict"):
+            block = workflow.split(f"\n  {job}:\n", 1)[1].split("\n    steps:", 1)[0]
+            lines = block.split("\n    permissions:\n", 1)[1].splitlines()
+            grants = {line.partition("#")[0].strip() for line in lines}
+            writes = {line for line in grants if line.endswith(": write")}
+            expected = {"pull-requests: write"}
+            if job != "review":
+                expected.add("statuses: write")
+            self.assertEqual(writes, expected, job)
+            self.assertIn("issues: read", grants, job)
+
+
 class GateTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

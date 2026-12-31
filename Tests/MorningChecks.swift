@@ -40,8 +40,13 @@ func checkMorning(now: Date, calendar: Calendar) {
             values.append(sample(start.addingTimeInterval(i == 0 ? spread : 3600), value))
         }
         let episodes = SleepWindows(asleep: asleep, awake: [], calendar: calendar)
-        return Morning.assess(sleep: episodes, sdnn: values.reversed(), pulse: WatchPulse(pulse.reversed(), now: now),
+        let result = Morning.assess(sleep: episodes, sdnn: values.reversed(), pulse: WatchPulse(pulse.reversed(), now: now),
                               now: now, calendar: calendar)
+        let original = MorningOracle.assess(sleep: episodes, sdnn: values.reversed(),
+                                            pulse: OracleWatchPulse(pulse.reversed(), now: now),
+                                            now: now, calendar: calendar)
+        assertParity(result, original)
+        return result
     }
     let normal = read(14)
     // Independently tabulated with statistics.median on the transformed series.

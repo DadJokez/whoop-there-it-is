@@ -10,9 +10,19 @@
 - Show a centered reference mark at the person's usual level. A score of 50 belongs in the middle. Avoid progress rings that imply a goal.
 - Use native disclosures and sheets. Never animate a missing reading from zero or substitute sample data for a gap.
 
+## Signal reliability in replay
+
+The audit uses only the last 60 completed wake dates. For each HRV series separately, nights with at least two qualifying samples contribute to a one-way random effects ICC on log milliseconds. The effective sample count accounts for unequal numbers of readings. A negative ICC is visible in the audit. The displayed reliability calculations use a zero to one range. Spearman–Brown models the reliability of an average, so applying it to a nightly median is an approximation.
+
+Pulse uses the correlation of odd and even occupied-bin medians over paired nights, adjusted to full length. Neither estimate is shown with fewer than 20 qualifying nights or when the ratio is undefined. The audit has no effect on v1.
+
 ## Morning recovery
 
-[Morning.swift](../Shared/Morning.swift) implements an experimental **within-person overnight comparison**. Fifty means the center of the user's recent observations. A reading of 75 does not mean 75% recovered. There is no instruction to train, rest or change the weight on the bar.
+[NightSummary.swift](../Shared/NightSummary.swift) reduces each wake date once. The v1 comparison logs the median of raw SDNN readings. For two samples of 20 and 80 ms that gives ln(50). The separate median of logged samples gives ln(40). The alternating halves of occupied pulse bins are available for reliability checks only. A frozen pre-refactor implementation in Tests checks that the displayed v1 results stay identical.
+
+Both medians ignore nonpositive and nonfinite readings. The Watch reader filters those readings before it counts samples or measures the time between them. If none remain, both medians are unavailable. The pulse audit requires at least three occupied bins in each alternating half. A night can meet that requirement even when its duration or gaps prevent a morning score.
+
+[Morning.swift](../Shared/Morning.swift) implements an experimental **within-person overnight comparison**. Fifty means the center of the user's recent observations. A score of 75 is 25 points above that center. The scale cannot measure muscle fatigue or tell you how much to train.
 
 1. Read Watch-attributed asleep stages and awake intervals, with one extra date at the start. Merge overlapping stages, subtract awake time, and group interruptions of up to 75 minutes. Choose the longest episode ending on each local wake date. Count only recorded asleep time. The episode can include gaps or be a nap. A later sleep sync can change it.
 2. Show minutes recorded, plus the difference from the median of qualifying previous durations when available. An episode needs 180 recorded minutes to enter a comparison. This excludes many naps and partial recordings but also excludes genuinely short nights. Three hours cannot establish a complete night. Short or missing sleep never becomes a zero. Sleep length earns no points.
@@ -36,6 +46,32 @@ morning      = round(50 + HRV points + pulse points)
 In the [sample](../App/ScoreExample.swift), prior SDNN is 50 ms and sleeping pulse is 55 bpm. With 50 × exp(0.08) ms and 53 bpm, each contributes 12.5 points. The result is 75. Recorded sleep is 442 minutes against a usual 455. The old 21-day calculation is under **Morning recovery → Compare the original score**. Its daily HRV fallback and resting pulse can move during the day.
 
 The formula, equal weights, caps, thresholds and time windows are **product hypotheses**. Published research supports monitoring these signals but cannot establish this combination as a recovery test. A [resistance exercise experiment](https://pubmed.ncbi.nlm.nih.gov/32079921/) found different recovery patterns for HRV and bar speed. A [review of commercial scores](https://doi.org/10.1515/teb-2025-0001) illustrates why the rules, evidence and limitations belong beside each result.
+
+## Morning v2 trial
+
+The morning detail sheet compares today with personal history. The home screen and widget still use v1. The first check-in of the day saves the v2 score when available. Later edits leave the recorded scores alone. Sleep, Watch pulse and one HRV series are the only inputs. Replay shows trend frequencies among nights with a trend, counts provisional scores and reports when each minimum spread applied.
+
+### Which nights qualify
+
+Each date has one summary, including days with no recording. Start with today's median of the natural logs of eligible HRV readings in milliseconds, x, and sleeping pulse, p. A series needs a value today and at least 30 of the previous 60 wake dates. Prefer beat-derived RMSSD, otherwise use SDNN. Native RMSSD remains audit-only. Live inputs currently provide only SDNN.
+
+The established tier needs at least 30 nights with both signals in the previous 60 wake dates. Otherwise the provisional tier needs at least 14 nights with both signals in the previous 28 dates. Fewer pairs withhold the percentile. Missing dates still occupy a place in each window. The HRV series gate still applies, so 29 prior HRV nights cannot select a series. Within the selected window, each signal uses its own available measurements for its baseline and reliability. Only paired nights enter the ranking. Today's values never enter the baseline or reliability estimates.
+
+The live read reuses the existing 28 dates. When both current signals qualify, it queries the earlier 32 wake dates in batches of at most 14. A failed older query leaves the v1 result available. Extra reads can increase refresh time and energy use. Measure this on a paired phone.
+
+### Calculation
+
+- For each signal use the median c and spread σ = max(floor, 1.4826 × median absolute deviation). The floors are 0.08 for log HRV and 2 bpm for pulse. Use z_h = (x − c_h) / σ_h and z_p = (c_p − p) / σ_p.
+- Use the reliability audit on the same baseline. Clamp HRV ICC to 0.05–0.95, defaulting to 0.30. For k samples, R_h(k) = k × ICC / (1 + (k − 1) × ICC). Clamp the split-half pulse estimate R_p to 0.05–0.99, defaulting to 0.90.
+- Compute C = (R_h(k) × z_h + R_p × z_p) / 2. Use the same baseline and estimates for every comparison night, with each night's own k. Among n paired nights, count L lower composites and E ties. Round 100 × (L + 0.5 × E + 0.5) / (n + 1) to nearest with halves away from zero, then clamp to 1–99.
+- With within-night SD s_w = √MSW or 0.20 if unavailable, SE_C = R_h(k) × s_w / √k / σ_h / 2. Rank C − SE_C and C + SE_C the same way. The band represents HRV sampling noise only. It ignores pulse uncertainty and other sources of error.
+- For each signal, average the last seven wake dates including today when at least four values are present. Standardize the mean using the same center, spread and sign as above. Absolute shifts below 0.5 are within range, 0.5 to below 1 are notable and 1 or more are outside the usual range. The “HRV unusually high for you” flag appears at z_h ≥ 2. It leaves the score unchanged.
+
+### Worked synthetic example
+
+In fixture F60, night j = 1…60 has k = 2 + (j mod 3) log readings, each 3.90 + 0.18 sin(0.9j) + 0.10 cos(1.7j + 2.1m), for m = 0…k−1. Pulse is 55 + 3 sin(0.7j + 1), with alternating halves offset by ±0.60 cos(j). Angles are in radians. Every night has 450 recorded minutes.
+
+Today’s log readings [3.92, 4.05, 3.98] and pulse 53 give x = 3.98. HRV center and spread are 3.921216 and 0.162205. Pulse center and spread are 54.948228 and 2.977132. The standardized values are 0.362408 and 0.654398. ICC 0.678444 gives R_h(3) = 0.863567, with R_p = 0.960707. C = 0.470824 exceeds 52 of 60 historical composites, yielding **86**. With s_w = 0.082835 and SE_C = 0.127307 the band is **76–89**. The seven-night HRV mean 3.906141 is −0.092934 spreads from usual, within range.
 
 ## Daily strain
 
@@ -67,7 +103,7 @@ In sample mode a 52-minute lift rated 8 contributes **416 effort-minutes** and a
 3. Review **Your check-ins**. **Individual mornings** shows every answer from the last 28 local dates, even when a score was missing. Compare averages on matched days for low, usual and good mornings. Watch for missingness, very small groups and disagreement. A few agreeing days cannot establish predictive validity. The comparison is observational, especially if you saw the numbers before responding.
 4. Separately compare a hard lift, a row and a day of walking. Check how much time was recorded, whether the effort matches Fitness and where pulse was too sparse. Never use the input rating to claim that effort-minutes predict that rating.
 
-[Check-ins](../Shared/CheckIns.swift) are optional and private to the phone. The app stores the local day, answer and available scores in a protected file excluded from backup. It trims to 28 dates on the next save. **Delete all check-ins** removes that file without touching Health. The widget receives no answers, effort ratings, workout pulse or sensor history.
+[Check-ins](../Shared/CheckIns.swift) are optional and private to the phone. Each first answer saves the local day, timestamp, feeling, whether recovery was hidden and the available scores by algorithm ID. A missing score has no key. Edits preserve that first snapshot. The log keeps the latest 1,095 entries. The individual view still covers 28 local dates. Migrated entries have unknown visibility and use the original day as the timestamp. **Delete all check-ins** removes both file versions without touching Health. The widget receives no answers, effort ratings, workout pulse or sensor history.
 
 See [data flow](Data-flow.md), [device checks](Device-check.md) and the [automated tests](../Tests). The scoring trial is independent of the original standalone design sandbox.
 
