@@ -20,6 +20,8 @@ Pulse uses the correlation of odd and even occupied-bin medians over paired nigh
 
 [NightSummary.swift](../Shared/NightSummary.swift) reduces each wake date once. The v1 comparison logs the median of raw SDNN readings. For two samples of 20 and 80 ms that gives ln(50). The separate median of logged samples gives ln(40). The alternating halves of occupied pulse bins are available for reliability checks only. A frozen pre-refactor implementation in Tests checks that the displayed v1 results stay identical.
 
+Both medians ignore nonpositive and nonfinite readings. The Watch reader filters those readings before it counts samples or measures the time between them. If none remain, both medians are unavailable. The pulse audit requires at least three occupied bins in each alternating half. A night can meet that requirement even when its duration or gaps prevent a morning score.
+
 [Morning.swift](../Shared/Morning.swift) implements an experimental **within-person overnight comparison**. Fifty means the center of the user's recent observations. A reading of 75 does not mean 75% recovered. There is no instruction to train, rest or change the weight on the bar.
 
 1. Read Watch-attributed asleep stages and awake intervals, with one extra date at the start. Merge overlapping stages, subtract awake time, and group interruptions of up to 75 minutes. Choose the longest episode ending on each local wake date. Count only recorded asleep time. The episode can include gaps or be a nap. A later sleep sync can change it.

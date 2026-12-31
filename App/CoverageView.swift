@@ -47,6 +47,7 @@ struct CoverageView: View {
         .tint(SignalStyle.green)
         .preferredColorScheme(.dark)
         .privacySensitive()
+        .onDisappear { report = nil }
     }
 
     private var introduction: some View {
@@ -57,6 +58,7 @@ struct CoverageView: View {
                 .foregroundStyle(SignalStyle.muted)
             VStack(alignment: .leading, spacing: 18) {
                 Label("Sleep, overnight pulse, HRV, breathing and wrist temperature", systemImage: "moon.stars")
+                Label("Optional beat-to-beat series counts", systemImage: "waveform.path.ecg")
                 Label("Workout sources, heart rate coverage and linked effort ratings", systemImage: "dumbbell")
                 Label("Resting pulse, steps, flights, exercise and physical effort", systemImage: "figure.walk")
             }

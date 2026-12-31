@@ -8,9 +8,10 @@ struct HRVNight {
     private let eligible: Bool
 
     init(samples: [Double], spanMinutes: Int, minutes: Int?) {
-        self.samples = samples
-        self.spanMinutes = spanMinutes
-        eligible = (minutes ?? 0) >= Morning.minimumMinutes && samples.count >= 2 && spanMinutes >= 15
+        // Only qualifying observations count toward eligibility and reliability.
+        self.samples = samples.filter { $0.isFinite && $0 > 0 }
+        self.spanMinutes = self.samples.count >= 2 ? spanMinutes : 0
+        eligible = (minutes ?? 0) >= Morning.minimumMinutes && self.samples.count >= 2 && spanMinutes >= 15
     }
 
     var medianMs: Double? { eligible ? RecoveryMath.median(samples) : nil }
